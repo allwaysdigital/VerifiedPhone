@@ -1,6 +1,6 @@
 import { removedOptionalImages } from '../../src/api/devices';
 import { imageFieldToFormFile } from '../../src/api/client';
-import { savingLabel } from '../../src/utils/upload';
+import { saveErrorMessage, savingLabel } from '../../src/utils/upload';
 
 describe('VP-07 · save progress text', () => {
   test('shows the upload percentage while photos are sending', () => {
@@ -52,5 +52,36 @@ describe('VP-17 · removing an optional photo while editing', () => {
       'oldPhoneBill',
       'sellerPhoto',
     ]);
+  });
+});
+
+describe('VP-17 · save error messages', () => {
+  const { ApiError } = jest.requireActual('../../src/api/apiError');
+
+  test('only a network failure says "check your connection"', () => {
+    expect(saveErrorMessage(new TypeError('Network request failed'), 'your changes')).toMatch(
+      /check your internet connection/,
+    );
+  });
+
+  test('a server refusal shows the server’s reason', () => {
+    const msg = saveErrorMessage(
+      new ApiError(409, 'This phone is already sold, so its purchase can no longer be edited.'),
+      'your changes',
+    );
+    expect(msg).toBe(
+      'Could not save your changes: This phone is already sold, so its purchase can no longer be edited.',
+    );
+    expect(msg).not.toMatch(/connection/);
+  });
+
+  test('a server without the edit feature is not reported as a network problem', () => {
+    expect(saveErrorMessage(new ApiError(404, 'Not found'), 'your changes')).toMatch(
+      /server does not support this yet/,
+    );
+  });
+
+  test('an expired login says so', () => {
+    expect(saveErrorMessage(new ApiError(401, 'Unauthorized'), 'this purchase')).toMatch(/log in again/);
   });
 });

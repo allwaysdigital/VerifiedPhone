@@ -6,7 +6,9 @@ import { Payment } from '../models/Payment';
 import { getRazorpayClient } from '../payments/razorpayClient';
 import { signAdminToken } from '../auth/adminToken';
 
-function serializeShopForAdmin(shop: InstanceType<typeof Shop>) {
+type ShopBrandSummary = { name: string; active: boolean };
+
+function serializeShopForAdmin(shop: InstanceType<typeof Shop>, brands: ShopBrandSummary[] = []) {
   return {
     id: shop._id.toString(),
     phoneNumber: shop.phoneNumber,
@@ -22,8 +24,84 @@ function serializeShopForAdmin(shop: InstanceType<typeof Shop>) {
       trialEndsAt: shop.subscription?.trialEndsAt ?? null,
       expiredOn: shop.subscription?.expiredOn ?? null,
     },
+    // Brands this shop added for itself (only it sees them in the app).
+    brands,
     createdAt: shop.get('createdAt'),
   };
+}
+
+// Shop id → the brands that shop added, A–Z.
+async function brandsByShop(shopIds: unknown[]): Promise<Map<string, ShopBrandSummary[]>> {
+  const brands = await Brand.find({ shopId: { $in: shopIds } }).sort({ nameLower: 1 });
+  const map = new Map<string, ShopBrandSummary[]>();
+  brands.forEach(b => {
+    const key = String(b.shopId);
+    map.set(key, [...(map.get(key) ?? []), { name: b.name, active: b.active !== false }]);
+  });
+  return map;
+}
+
+// Everything about one shop for the admin "View" panel, including the brands
+// it added and how many of its phones use each.
+export async function getShopAdmin(req: Request, res: Response) {
+  const shop = await Shop.findById(req.params.id).catch(() => null);
+  if (!shop) {
+    res.status(404).json({ error: 'Shop not found.' });
+    return;
+  }
+  const [brands, inStock, sold, phoneBrands] = await Promise.all([
+    Brand.find({ shopId: shop._id }).sort({ nameLower: 1 }),
+    Device.countDocuments({ shopId: shop._id, status: 'Available' }),
+    Device.countDocuments({ shopId: shop._id, status: 'Sold' }),
+    Device.aggregate<{ _id: string; count: number }>([
+      { $match: { shopId: shop._id } },
+      { $group: { _id: { $toLower: { $trim: { input: '$brand' } } }, count: { $sum: 1 } } },
+    ]),
+  ]);
+  const phonesByBrand = new Map(phoneBrands.map(b => [b._id, b.count]));
+  res.json({
+    ...serializeShopForAdmin(shop),
+    subscription: {
+      status: shop.subscription?.status ?? 'trial',
+      planId: shop.subscription?.planId ?? null,
+      trialEndsAt: shop.subscription?.trialEndsAt ?? null,
+      expiredOn: shop.subscription?.expiredOn ?? null,
+      renewsOn: shop.subscription?.renewsOn ?? null,
+      amount: shop.subscription?.amount ?? null,
+      paymentMethod: shop.subscription?.paymentMethod ?? null,
+    },
+    logoUrl: shop.logoUrl ?? null,
+    devices: { inStock, sold, total: inStock + sold },
+    brands: brands.map(b => ({
+      id: b._id.toString(),
+      name: b.name,
+      active: b.active !== false,
+      phones: phonesByBrand.get(b.nameLower) ?? 0,
+      addedAt: b.get('createdAt'),
+    })),
+  });
+}
+
+// Activate or deactivate a brand a shop added. Default brands are managed
+// in the Brands tab and can't be deactivated.
+export async function updateBrandAdmin(req: Request, res: Response) {
+  const { active } = req.body as { active?: boolean };
+  if (typeof active !== 'boolean') {
+    res.status(400).json({ error: 'active must be true or false.' });
+    return;
+  }
+  const brand = await Brand.findById(req.params.id).catch(() => null);
+  if (!brand) {
+    res.status(404).json({ error: 'Brand not found.' });
+    return;
+  }
+  if (!brand.shopId) {
+    res.status(400).json({ error: 'Default brands cannot be deactivated. Delete it from the Brands tab instead.' });
+    return;
+  }
+  brand.active = active;
+  await brand.save();
+  res.json({ id: brand._id.toString(), name: brand.name, active: brand.active });
 }
 
 export async function login(req: Request, res: Response) {
@@ -56,7 +134,8 @@ export async function listShops(req: Request, res: Response) {
     : {};
 
   const shops = await Shop.find(filter).sort({ createdAt: -1 });
-  res.json({ shops: shops.map(serializeShopForAdmin) });
+  const brands = await brandsByShop(shops.map(s => s._id));
+  res.json({ shops: shops.map(s => serializeShopForAdmin(s, brands.get(s._id.toString()))) });
 }
 
 export async function updateShop(req: Request, res: Response) {
@@ -82,7 +161,8 @@ export async function updateShop(req: Request, res: Response) {
     res.status(404).json({ error: 'Shop not found.' });
     return;
   }
-  res.json(serializeShopForAdmin(shop));
+  const brands = await brandsByShop([shop._id]);
+  res.json(serializeShopForAdmin(shop, brands.get(shop._id.toString())));
 }
 
 // Same limit the app's free-trial banner uses: each purchase entry is one
@@ -312,7 +392,7 @@ export async function getOverview(_req: Request, res: Response) {
     Device.countDocuments(),
     Device.countDocuments({ status: 'Available' }),
     Device.countDocuments({ status: 'Sold' }),
-    Brand.countDocuments(),
+    Brand.countDocuments({ shopId: null }),
   ]);
 
   res.json({
@@ -385,11 +465,31 @@ export async function listDevicesAdmin(req: Request, res: Response) {
   });
 }
 
+// brands: the default list every shop sees (managed here).
+// shopBrands: brands individual shops added for themselves, read-only here.
 export async function listBrandsAdmin(_req: Request, res: Response) {
-  const brands = await Brand.find().sort({ name: 1 });
-  res.json({ brands: brands.map(b => ({ id: b._id.toString(), name: b.name })) });
+  const [defaults, custom] = await Promise.all([
+    Brand.find({ shopId: null }).sort({ nameLower: 1 }),
+    Brand.find({ shopId: { $ne: null } }).sort({ nameLower: 1 }),
+  ]);
+  const shops = await Shop.find({ _id: { $in: custom.map(b => b.shopId) } }, { shopName: 1, phoneNumber: 1 });
+  const shopById = new Map(shops.map(s => [s._id.toString(), s]));
+  res.json({
+    brands: defaults.map(b => ({ id: b._id.toString(), name: b.name })),
+    shopBrands: custom.map(b => {
+      const shop = shopById.get(String(b.shopId));
+      return {
+        id: b._id.toString(),
+        name: b.name,
+        active: b.active !== false,
+        shopName: shop?.shopName ?? 'Unknown shop',
+        phoneNumber: shop?.phoneNumber ?? '',
+      };
+    }),
+  });
 }
 
+// Adds a default brand, which every shop sees.
 export async function addBrandAdmin(req: Request, res: Response) {
   const { name } = req.body as { name?: string };
   const trimmed = name?.trim();
@@ -397,9 +497,14 @@ export async function addBrandAdmin(req: Request, res: Response) {
     res.status(400).json({ error: 'Brand name is required.' });
     return;
   }
+  const nameLower = trimmed.toLowerCase();
+  if (await Brand.exists({ shopId: null, nameLower })) {
+    res.status(409).json({ error: 'That brand already exists.' });
+    return;
+  }
 
   try {
-    const brand = await Brand.create({ name: trimmed, nameLower: trimmed.toLowerCase() });
+    const brand = await Brand.create({ name: trimmed, nameLower, shopId: null });
     res.status(201).json({ id: brand._id.toString(), name: brand.name });
   } catch {
     res.status(409).json({ error: 'That brand already exists.' });

@@ -16,7 +16,7 @@ import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import { FormCheckbox } from '../components/FormControls';
 import SignaturePad, { SignaturePadHandle } from '../components/SignaturePad';
 import { useShopData } from '../context/ShopDataContext';
-import { savingLabel } from '../utils/upload';
+import { saveErrorMessage, savingLabel } from '../utils/upload';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DigitalSignature'>;
 
@@ -69,8 +69,9 @@ export default function DigitalSignatureScreen({ navigation, route }: Props) {
       }, setUploadProgress);
       ToastAndroid.show('Purchase saved', ToastAndroid.SHORT);
       navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
-    } catch {
-      setError('Could not save this purchase. Please check your connection and try again.');
+    } catch (err) {
+      console.warn('Save purchase failed:', err);
+      setError(saveErrorMessage(err, 'this purchase'));
     } finally {
       setSaving(false);
       setUploadProgress(null);

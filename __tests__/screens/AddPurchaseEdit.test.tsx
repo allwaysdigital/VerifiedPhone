@@ -131,3 +131,22 @@ describe('VP-07 · photos are shrunk before upload', () => {
     );
   });
 });
+
+describe('Add Purchase brand list', () => {
+  test('does not offer a brand the admin deactivated', () => {
+    render(
+      <ShopDataContext.Provider
+        value={createMockShopDataContext({
+          brands: [
+            { id: '1', name: 'Samsung', custom: false, active: true },
+            { id: '2', name: 'Lava', custom: true, active: false },
+          ],
+        })}>
+        <AddPurchaseScreen navigation={createMockNavigation()} route={{ key: 'AddPurchase', name: 'AddPurchase' } as any} />
+      </ShopDataContext.Provider>,
+    );
+    fireEvent.press(screen.getByText('Select Brand'));
+    expect(screen.getByText('Samsung')).toBeTruthy();
+    expect(screen.queryByText('Lava')).toBeNull();
+  });
+});

@@ -36,9 +36,7 @@ function SearchIcon() {
 }
 
 function borderColorFor(device: Device) {
-  if (device.status === 'Sold') return colors.blue;
-  if (device.verification === 'Suspicious') return colors.primary;
-  return colors.green;
+  return device.status === 'Sold' ? colors.blue : colors.green;
 }
 
 function DeviceCard({
@@ -102,10 +100,6 @@ function DeviceCard({
 
       <View style={styles.footerRow}>
         <View style={styles.footerLeft}>
-          <Badge
-            label={device.verification}
-            tone={device.verification === 'Verified' ? 'verified' : 'suspicious'}
-          />
           <Text style={styles.sellerName}>{device.sellerName}</Text>
         </View>
         {device.status === 'Sold' ? (

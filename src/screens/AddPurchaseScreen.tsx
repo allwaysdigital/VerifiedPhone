@@ -35,7 +35,8 @@ import {
   isValidMobile,
 } from '../utils/validators';
 import BackButton from '../components/BackButton';
-import { savingLabel } from '../utils/upload';
+import { saveErrorMessage, savingLabel } from '../utils/upload';
+import { selectableBrands } from '../utils/brands';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddPurchase'>;
 
@@ -66,7 +67,9 @@ export default function AddPurchaseScreen({ navigation, route }: Props) {
   const editing = route.params?.deviceId
     ? devices.find(d => d.id === route.params?.deviceId)
     : undefined;
-  const brandOptions = brands.map(b => b.name);
+  // Brands the admin deactivated are left out of the list (a purchase being
+  // edited keeps its own brand below).
+  const brandOptions = selectableBrands(brands).map(b => b.name);
   if (editing && !brandOptions.includes(editing.brand)) {
     brandOptions.push(editing.brand);
   }
@@ -192,8 +195,9 @@ export default function AddPurchaseScreen({ navigation, route }: Props) {
       );
       ToastAndroid.show('Purchase updated', ToastAndroid.SHORT);
       navigation.goBack();
-    } catch {
-      setSaveError('Could not save your changes. Please check your connection and try again.');
+    } catch (error) {
+      console.warn('Edit purchase failed:', error);
+      setSaveError(saveErrorMessage(error, 'your changes'));
     } finally {
       setSaving(false);
       setUploadProgress(null);
@@ -335,11 +339,6 @@ export default function AddPurchaseScreen({ navigation, route }: Props) {
               clearError('imei2');
             }}
           />
-          {/* Temporarily hidden per request — not wired to a real verification
-              service yet. Restore by uncommenting when that's ready. */}
-          {/* <TouchableOpacity style={styles.verifyButton}>
-            <Text style={styles.verifyButtonText}>Verify IMEI Online</Text>
-          </TouchableOpacity> */}
         </FormSection>
 
         <FormSection title="Price & Accessories">
@@ -522,18 +521,6 @@ const styles = StyleSheet.create({
   },
   accessoryItem: {
     width: '50%',
-  },
-  verifyButton: {
-    backgroundColor: colors.primary,
-    height: 48,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  verifyButtonText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: '600',
   },
   buttonRow: {
     flexDirection: 'row',

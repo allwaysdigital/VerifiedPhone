@@ -6,6 +6,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import { useShopData } from '../context/ShopDataContext';
+import { selectableBrands } from '../utils/brands';
 import EmptyState from '../components/EmptyState';
 import BackButton from '../components/BackButton';
 import InvoiceIcon from '../assets/icons/invoice_icon.svg';
@@ -51,7 +52,7 @@ export default function StockScreen({ navigation }: Props) {
     [availableDevices],
   );
 
-  const catalogBrandNames = useMemo(() => brands.map(b => b.name), [brands]);
+  const catalogBrandNames = useMemo(() => selectableBrands(brands).map(b => b.name), [brands]);
 
   const brandStats = useMemo<BrandStat[]>(() => {
     const byBrand = new Map<string, number>();

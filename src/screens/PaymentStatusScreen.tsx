@@ -61,7 +61,7 @@ function SuccessContent({ navigation, route }: Props) {
         </Text>
       </View>
       <Text style={styles.successBody}>
-        Unlimited stock purchases, verification checks, and instant WhatsApp customer sharing are
+        Unlimited stock purchases, police-ready records, and instant WhatsApp customer sharing are
         now activated for your dealership.
       </Text>
 

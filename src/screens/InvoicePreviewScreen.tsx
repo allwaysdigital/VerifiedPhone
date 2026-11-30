@@ -14,7 +14,7 @@ import InvoiceIcon from '../assets/icons/invoice_icon.svg';
 import { useShopData } from '../context/ShopDataContext';
 import { APP_NAME } from '../constants/app';
 import { deviceName } from '../utils/format';
-import { buildInvoiceHtml, INVOICE_TERMS, shopHeaderLines } from '../utils/invoice';
+import { buildInvoiceHtml, INVOICE_TERMS, invoiceFileName, shopHeaderLines } from '../utils/invoice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InvoicePreview'>;
 
@@ -34,8 +34,7 @@ export default function InvoicePreviewScreen({ navigation, route }: Props) {
   // Both come from the saved sale, so every view and PDF matches.
   const invoiceNumber = device?.invoiceNumber ?? '—';
   const invoiceDate = device?.saleDate ?? formatDate(new Date());
-  // Invoice numbers contain "/" (MC/2026-27/0001), which can't be in a file name.
-  const invoiceFileName = `Invoice-${invoiceNumber.replace(/[^A-Za-z0-9-]/g, '-')}`;
+  const pdfFileName = device ? invoiceFileName(device.invoiceNumber, device) : 'Invoice';
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
@@ -70,7 +69,7 @@ export default function InvoicePreviewScreen({ navigation, route }: Props) {
     });
     const { filePath } = await generatePDF({
       html,
-      fileName: invoiceFileName,
+      fileName: pdfFileName,
     });
     return filePath;
   };
@@ -82,7 +81,7 @@ export default function InvoicePreviewScreen({ navigation, route }: Props) {
     setIsDownloading(true);
     try {
       const filePath = await generateInvoicePdf();
-      await savePdfToDownloads(filePath, invoiceFileName, 'Invoice downloaded');
+      await savePdfToDownloads(filePath, pdfFileName, 'Invoice downloaded');
     } catch (error: any) {
       console.error('Invoice PDF download failed:', error);
       Alert.alert('Download failed', error?.message ?? 'Could not save the invoice PDF. Please try again.');
@@ -102,7 +101,7 @@ export default function InvoicePreviewScreen({ navigation, route }: Props) {
         social: Social.Whatsapp,
         url: `file://${filePath}`,
         type: 'application/pdf',
-        filename: invoiceFileName,
+        filename: pdfFileName,
       });
     } catch (error: any) {
       if (!error?.message?.includes('User did not share')) {

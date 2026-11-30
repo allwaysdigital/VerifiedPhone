@@ -290,6 +290,32 @@
     fields.appendChild(field('Plan', shopPlanSelect(shop)));
     card.appendChild(fields);
 
+    // Brands this shop added for itself (only it sees them in the app).
+    const brandsRow = document.createElement('div');
+    brandsRow.className = 'shop-card-brands';
+    const brandsLabel = document.createElement('span');
+    brandsLabel.className = 'field-label';
+    const shopBrands = shop.brands || [];
+    brandsLabel.textContent = `Brands added by this shop (${shopBrands.length})`;
+    brandsRow.appendChild(brandsLabel);
+    const brandsList = document.createElement('div');
+    brandsList.className = 'shop-brand-tags';
+    if (shopBrands.length === 0) {
+      const none = document.createElement('span');
+      none.className = 'muted';
+      none.textContent = 'None';
+      brandsList.appendChild(none);
+    } else {
+      for (const brand of shopBrands) {
+        const tag = document.createElement('span');
+        tag.className = brand.active ? 'shop-brand-tag' : 'shop-brand-tag inactive';
+        tag.textContent = brand.active ? brand.name : `${brand.name} (inactive)`;
+        brandsList.appendChild(tag);
+      }
+    }
+    brandsRow.appendChild(brandsList);
+    card.appendChild(brandsRow);
+
     const footer = document.createElement('div');
     footer.className = 'shop-card-footer';
     const toggleRow = document.createElement('div');
@@ -306,7 +332,151 @@
     footer.appendChild(joined);
     card.appendChild(footer);
 
+    const viewBtn = document.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.className = 'secondary small shop-view-btn';
+    viewBtn.textContent = 'View details';
+    viewBtn.addEventListener('click', () => openShopModal(shop));
+    card.appendChild(viewBtn);
+
     return card;
+  }
+
+  // ---------- Shop details modal ----------
+  function closeShopModal() {
+    const existing = document.getElementById('shop-modal');
+    if (existing) existing.remove();
+    document.removeEventListener('keydown', onShopModalKeydown);
+  }
+
+  function onShopModalKeydown(e) {
+    if (e.key === 'Escape') closeShopModal();
+  }
+
+  async function openShopModal(shop) {
+    closeShopModal();
+    const overlay = el('div', 'modal-overlay');
+    overlay.id = 'shop-modal';
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeShopModal();
+    });
+    const modal = el('div', 'modal');
+    const head = el('div', 'modal-head');
+    const titleWrap = el('div');
+    titleWrap.appendChild(el('h2', 'modal-title', shop.shopName || 'Shop'));
+    titleWrap.appendChild(el('div', 'modal-subtitle', shop.phoneNumber || ''));
+    head.appendChild(titleWrap);
+    const closeBtn = el('button', 'secondary small', 'Close');
+    closeBtn.addEventListener('click', closeShopModal);
+    head.appendChild(closeBtn);
+    modal.appendChild(head);
+    const body = el('div', 'modal-body');
+    modal.appendChild(body);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    document.addEventListener('keydown', onShopModalKeydown);
+    await reloadShopModal(shop.id, body);
+  }
+
+  async function reloadShopModal(shopId, body) {
+    body.replaceChildren(el('p', 'muted', 'Loading shop details…'));
+    try {
+      const data = await api(`/api/admin/shops/${encodeURIComponent(shopId)}`);
+      body.replaceChildren(renderShopDetails(data, body));
+    } catch (err) {
+      body.replaceChildren(el('p', 'error', err.message));
+    }
+  }
+
+  function renderShopDetails(data, body) {
+    const wrap = el('div');
+
+    const profile = el('div', 'detail-card');
+    profile.appendChild(el('h3', 'detail-card-title', 'Shop profile'));
+    profile.appendChild(detailRow('Shop name', data.shopName));
+    profile.appendChild(detailRow('Login phone', data.phoneNumber));
+    profile.appendChild(detailRow('Contact number', data.contactNumber));
+    profile.appendChild(detailRow('GST number', data.gstNumber));
+    profile.appendChild(detailRow('Address', data.address));
+    profile.appendChild(detailRow('Profile', data.profileCompleted ? 'Complete' : 'Incomplete'));
+    profile.appendChild(detailRow('OTP bypass', data.otpBypass ? 'On' : 'Off'));
+    profile.appendChild(detailRow('Joined', formatDateTime(data.createdAt)));
+    wrap.appendChild(profile);
+
+    const sub = el('div', 'detail-card');
+    sub.appendChild(el('h3', 'detail-card-title', 'Subscription'));
+    sub.appendChild(detailRow('Status', data.subscription.status));
+    sub.appendChild(detailRow('Plan', data.subscription.planId));
+    if (data.subscription.trialEndsAt) sub.appendChild(detailRow('Trial ends', formatDateTime(data.subscription.trialEndsAt)));
+    if (data.subscription.renewsOn) sub.appendChild(detailRow('Next renewal', formatDateTime(data.subscription.renewsOn)));
+    if (data.subscription.expiredOn) sub.appendChild(detailRow('Access until', formatDateTime(data.subscription.expiredOn)));
+    if (data.subscription.amount !== null) sub.appendChild(detailRow('Amount per cycle', formatMoney(data.subscription.amount)));
+    if (data.subscription.paymentMethod) sub.appendChild(detailRow('Payment method', data.subscription.paymentMethod));
+    wrap.appendChild(sub);
+
+    const stock = el('div', 'detail-card');
+    stock.appendChild(el('h3', 'detail-card-title', 'Phones'));
+    stock.appendChild(detailRow('In stock', data.devices.inStock));
+    stock.appendChild(detailRow('Sold', data.devices.sold));
+    stock.appendChild(detailRow('Total purchases', data.devices.total));
+    wrap.appendChild(stock);
+
+    wrap.appendChild(el('h3', 'detail-section-title', `Brands added by this shop (${data.brands.length})`));
+    wrap.appendChild(
+      el('p', 'muted small-note', 'Only this shop sees these. An inactive brand can no longer be picked for new purchases; phones already saved under it are not changed.'),
+    );
+    if (data.brands.length === 0) {
+      wrap.appendChild(el('p', 'muted', 'This shop has not added any brands of its own.'));
+      return wrap;
+    }
+    for (const brand of data.brands) {
+      const row = el('div', 'detail-card shop-brand-row');
+      const info = el('div', 'shop-brand-info');
+      const nameLine = el('div', 'shop-brand-name');
+      nameLine.appendChild(el('span', null, brand.name));
+      nameLine.appendChild(badge(brand.active ? 'active' : 'expired', brand.active ? 'Active' : 'Inactive'));
+      info.appendChild(nameLine);
+      info.appendChild(
+        el('div', 'muted', `${brand.phones} phone${brand.phones === 1 ? '' : 's'} saved · added ${formatDate(brand.addedAt)}`),
+      );
+      row.appendChild(info);
+
+      const actions = el('div', 'shop-brand-actions');
+      const toggle = el('button', 'secondary small', brand.active ? 'Deactivate' : 'Activate');
+      toggle.addEventListener('click', async () => {
+        toggle.disabled = true;
+        try {
+          await api(`/api/admin/brands/${encodeURIComponent(brand.id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: !brand.active }),
+          });
+          await reloadShopModal(data.id, body);
+          loadShops();
+        } catch (err) {
+          toggle.disabled = false;
+          alert(err.message);
+        }
+      });
+      const del = el('button', 'danger small', 'Delete');
+      del.addEventListener('click', async () => {
+        const note = brand.phones > 0 ? ` Its ${brand.phones} saved phone(s) keep the brand name.` : '';
+        if (!confirm(`Delete "${brand.name}" from ${data.shopName || 'this shop'}?${note}`)) return;
+        del.disabled = true;
+        try {
+          await api(`/api/admin/brands/${encodeURIComponent(brand.id)}`, { method: 'DELETE' });
+          await reloadShopModal(data.id, body);
+          loadShops();
+        } catch (err) {
+          del.disabled = false;
+          alert(err.message);
+        }
+      });
+      actions.appendChild(toggle);
+      actions.appendChild(del);
+      row.appendChild(actions);
+      wrap.appendChild(row);
+    }
+    return wrap;
   }
 
   function shopStatusSelect(shop, opts) {
@@ -803,11 +973,16 @@
   const brandsError = document.getElementById('brands-error');
   const brandsGrid = document.getElementById('brands-grid');
   const brandsEmpty = document.getElementById('brands-empty');
+  const shopBrandsGrid = document.getElementById('shop-brands-grid');
+  const shopBrandsEmpty = document.getElementById('shop-brands-empty');
 
   function loadBrands() {
     brandsError.hidden = true;
     api('/api/admin/brands')
-      .then(data => renderBrands(data.brands))
+      .then(data => {
+        renderBrands(data.brands);
+        renderShopBrands(data.shopBrands || []);
+      })
       .catch(err => {
         brandsError.textContent = err.message;
         brandsError.hidden = false;
@@ -830,6 +1005,24 @@
       chip.appendChild(nameSpan);
       chip.appendChild(deleteBtn);
       brandsGrid.appendChild(chip);
+    }
+  }
+
+  // Read-only: each shop manages its own brands in the app.
+  function renderShopBrands(items) {
+    shopBrandsGrid.innerHTML = '';
+    shopBrandsEmpty.hidden = items.length > 0;
+    for (const item of items) {
+      const chip = document.createElement('div');
+      chip.className = item.active === false ? 'chip chip-shop inactive' : 'chip chip-shop';
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = item.name;
+      const shopSpan = document.createElement('span');
+      shopSpan.className = 'chip-shop-name';
+      shopSpan.textContent = `${item.shopName || item.phoneNumber}${item.active === false ? ' · inactive' : ''}`;
+      chip.appendChild(nameSpan);
+      chip.appendChild(shopSpan);
+      shopBrandsGrid.appendChild(chip);
     }
   }
 

@@ -10,7 +10,7 @@ import { fonts } from '../theme/fonts';
 import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import { useShopData } from '../context/ShopDataContext';
 import { APP_NAME } from '../constants/app';
-import { formatINR } from '../utils/format';
+import { deviceCount, formatINR } from '../utils/format';
 import { brandDistribution, stockSummary, type BrandRow } from '../utils/dashboard';
 import EmptyState from '../components/EmptyState';
 import FinalNudgeBottomSheet from '../components/FinalNudgeBottomSheet';
@@ -154,7 +154,7 @@ export default function DashboardScreen({ navigation }: Props) {
           <StatCard
             label="Today Purchase"
             value={`₹${stats.todayPurchaseTotal.toLocaleString('en-IN')}`}
-            caption={`${stats.purchasedTodayCount} devices`}
+            caption={deviceCount(stats.purchasedTodayCount)}
             valueColor={colors.purple}
             iconBg={colors.purple}
             icon={<PurchaseCartIcon width={32} height={32} />}
@@ -163,7 +163,7 @@ export default function DashboardScreen({ navigation }: Props) {
           <StatCard
             label="Today Sale"
             value={`₹${stats.todaySaleTotal.toLocaleString('en-IN')}`}
-            caption={`${stats.soldTodayCount} devices`}
+            caption={deviceCount(stats.soldTodayCount)}
             valueColor={colors.green}
             iconBg={colors.green}
             icon={<SaleDollarIcon width={32} height={32} />}

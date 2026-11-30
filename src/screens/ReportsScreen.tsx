@@ -8,149 +8,14 @@ import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import { useShopData } from '../context/ShopDataContext';
-import { formatAmount, formatAxisValue, profitLossLabel } from '../utils/format';
-import { niceYAxis } from '../utils/chart';
-import { parseDMY } from '../utils/date';
-import type { Device } from '../types/domain';
+import { formatAxisValue } from '../utils/format';
+import { PERIODS, PERIOD_DATE_PRESET, buildPeriodData, type Period } from '../utils/reports';
 import BarChart, { ChartSeries } from '../components/BarChart';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Reports'>,
   NativeStackScreenProps<RootStackParamList>
 >;
-
-type Period = 'Daily' | 'Monthly' | 'Yearly';
-const PERIODS: Period[] = ['Daily', 'Monthly', 'Yearly'];
-
-type PeriodData = {
-  purchaseLabel: string;
-  purchaseValue: string;
-  purchaseCaption: string;
-  saleLabel: string;
-  saleValue: string;
-  saleCaption: string;
-  netProfit: string;
-  netProfitLabel: string;
-  isNetLoss: boolean;
-  chartTitle: string;
-  categories: string[];
-  yMax: number;
-  yStep: number;
-  purchase: number[];
-  sale: number[];
-  profit: number[];
-};
-
-const PERIOD_META: Record<
-  Period,
-  { purchaseLabel: string; saleLabel: string; chartTitle: string; bucketCount: number; formatValue: (n: number) => string }
-> = {
-  Daily: {
-    purchaseLabel: 'Total Purchase',
-    saleLabel: 'Total Sale',
-    chartTitle: 'Last 7 Days Trend',
-    bucketCount: 7,
-    formatValue: formatAmount,
-  },
-  Monthly: {
-    purchaseLabel: 'This Month Purchase',
-    saleLabel: 'This Month Sale',
-    chartTitle: 'Last 6 Months Trend',
-    bucketCount: 6,
-    formatValue: formatAmount,
-  },
-  Yearly: {
-    purchaseLabel: 'This Year Purchase',
-    saleLabel: 'This Year Sale',
-    chartTitle: 'Last 5 Years Trend',
-    bucketCount: 5,
-    formatValue: formatAmount,
-  },
-};
-
-function buildPeriodData(period: Period, devices: Device[]): PeriodData {
-  const meta = PERIOD_META[period];
-  const now = new Date();
-  let categories: string[];
-  let bucketIndex: (date: Date) => number;
-
-  if (period === 'Daily') {
-    const days: Date[] = Array.from({ length: meta.bucketCount }, (_, i) => {
-      const d = new Date(now);
-      d.setDate(now.getDate() - (meta.bucketCount - 1 - i));
-      return d;
-    });
-    categories = days.map(d => d.toLocaleDateString('en-US', { weekday: 'short' }));
-    bucketIndex = date => days.findIndex(d => d.toDateString() === date.toDateString());
-  } else if (period === 'Monthly') {
-    const months: Date[] = Array.from(
-      { length: meta.bucketCount },
-      (_, i) => new Date(now.getFullYear(), now.getMonth() - (meta.bucketCount - 1 - i), 1),
-    );
-    categories = months.map(d => d.toLocaleDateString('en-US', { month: 'short' }));
-    bucketIndex = date =>
-      months.findIndex(d => d.getFullYear() === date.getFullYear() && d.getMonth() === date.getMonth());
-  } else {
-    const years: number[] = Array.from(
-      { length: meta.bucketCount },
-      (_, i) => now.getFullYear() - (meta.bucketCount - 1 - i),
-    );
-    categories = years.map(String);
-    bucketIndex = date => years.indexOf(date.getFullYear());
-  }
-
-  const purchase = new Array(categories.length).fill(0);
-  const sale = new Array(categories.length).fill(0);
-  const profit = new Array(categories.length).fill(0);
-  let purchaseCount = 0;
-  let saleCount = 0;
-
-  devices.forEach(device => {
-    const purchaseDate = parseDMY(device.purchaseDate);
-    if (purchaseDate) {
-      const idx = bucketIndex(purchaseDate);
-      if (idx >= 0) {
-        purchase[idx] += device.purchasePrice;
-        purchaseCount += 1;
-      }
-    }
-    if (device.status === 'Sold') {
-      const saleDate = parseDMY(device.saleDate);
-      if (saleDate) {
-        const idx = bucketIndex(saleDate);
-        if (idx >= 0) {
-          sale[idx] += device.salePrice ?? 0;
-          profit[idx] += device.profit;
-          saleCount += 1;
-        }
-      }
-    }
-  });
-
-  const purchaseTotal = purchase.reduce((a, b) => a + b, 0);
-  const saleTotal = sale.reduce((a, b) => a + b, 0);
-  const profitTotal = profit.reduce((a, b) => a + b, 0);
-  const { yMax, yStep } = niceYAxis(Math.max(...purchase, ...sale, ...profit, 0));
-
-  return {
-    purchaseLabel: meta.purchaseLabel,
-    purchaseValue: meta.formatValue(purchaseTotal),
-    purchaseCaption: `${purchaseCount} device${purchaseCount === 1 ? '' : 's'}`,
-    saleLabel: meta.saleLabel,
-    saleValue: meta.formatValue(saleTotal),
-    saleCaption: `${saleCount} device${saleCount === 1 ? '' : 's'}`,
-    netProfit: meta.formatValue(Math.abs(profitTotal)),
-    netProfitLabel: profitLossLabel(profitTotal, 'Net'),
-    isNetLoss: profitTotal < 0,
-    chartTitle: meta.chartTitle,
-    categories,
-    yMax,
-    yStep,
-    purchase,
-    sale,
-    profit,
-  };
-}
 
 export default function ReportsScreen({ navigation }: Props) {
   useScreenStatusBar('dark-content', colors.white);
@@ -189,7 +54,7 @@ export default function ReportsScreen({ navigation }: Props) {
           <TouchableOpacity
             style={styles.statCard}
             activeOpacity={0.7}
-            onPress={() => navigation.navigate('PurchaseList')}>
+            onPress={() => navigation.navigate('PurchaseList', { datePreset: PERIOD_DATE_PRESET[period] })}>
             <View style={styles.statCardHeader}>
               <Text style={styles.statLabel}>{data.purchaseLabel}</Text>
               {data.purchaseCaption ? (
@@ -206,7 +71,7 @@ export default function ReportsScreen({ navigation }: Props) {
           <TouchableOpacity
             style={styles.statCard}
             activeOpacity={0.7}
-            onPress={() => navigation.navigate('SaleList')}>
+            onPress={() => navigation.navigate('SaleList', { datePreset: PERIOD_DATE_PRESET[period] })}>
             <View style={styles.statCardHeader}>
               <Text style={styles.statLabel}>{data.saleLabel}</Text>
               {data.saleCaption ? (
@@ -225,7 +90,7 @@ export default function ReportsScreen({ navigation }: Props) {
         <TouchableOpacity
           style={styles.netProfitCard}
           activeOpacity={0.7}
-          onPress={() => navigation.navigate('ProfitList')}>
+          onPress={() => navigation.navigate('ProfitList', { datePreset: PERIOD_DATE_PRESET[period] })}>
           <View style={styles.netProfitHeader}>
             <Text style={styles.statLabel}>{data.netProfitLabel}</Text>
             <Text style={[styles.statIcon, { color: data.isNetLoss ? colors.danger : colors.greenDark }]}>

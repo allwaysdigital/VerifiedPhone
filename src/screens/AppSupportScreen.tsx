@@ -26,7 +26,7 @@ const FAQS = [
   {
     question: 'Why is IMEI no longer required?',
     answer:
-      'Some used or imported phones don\'t have an accessible IMEI, so it\'s optional at purchase — you can still search and verify by IMEI whenever it is entered.',
+      'Some used or imported phones don\'t have an accessible IMEI, so it\'s optional at purchase. When entered, the IMEI is recorded for reference and search only — Verified Phone does not check or verify IMEI numbers.',
   },
   {
     question: 'Where do I see my profit or loss?',

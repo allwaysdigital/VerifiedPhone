@@ -30,7 +30,6 @@ export const INVOICE_TERMS = [
   'No returns or exchanges after purchase',
   'Warranty is void if tampered or physically damaged',
   'Keep this invoice for warranty claims',
-  'IMEI verified at the time of purchase',
 ];
 
 export function buildInvoiceHtml(params: {
@@ -127,4 +126,19 @@ export function buildInvoiceHtml(params: {
       </body>
     </html>
   `;
+}
+
+// "MC/2026-27/0001" → "Invoice-MC-2026-27-0001". "/" can't be in a file name.
+// Without a number (it should always have one), it falls back to the IMEI and
+// sale date so two invoices never share — and overwrite — one file (VP-02).
+export function invoiceFileName(
+  invoiceNumber: string | null | undefined,
+  device: Pick<Device, 'imei1' | 'saleDate' | 'id'>,
+): string {
+  const safe = (value: string) => value.replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  if (invoiceNumber && safe(invoiceNumber)) {
+    return `Invoice-${safe(invoiceNumber)}`;
+  }
+  const fallback = [device.imei1 || device.id, device.saleDate].filter(Boolean).join('-');
+  return `Invoice-${safe(fallback) || 'unnumbered'}`;
 }

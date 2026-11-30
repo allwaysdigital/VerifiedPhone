@@ -33,11 +33,6 @@ export function verificationRows(device: Device): VerificationRow[] {
   ];
 }
 
-// The app has no IMEI lookup, so an entered IMEI is only ever "Not checked".
-export function imeiStatus(device: Device): string {
-  return device.imei1 ? 'Not checked' : 'Not provided';
-}
-
 function escapeHtml(value: string | null | undefined): string {
   return (value ?? '')
     .replace(/&/g, '&amp;')
@@ -143,7 +138,6 @@ export function buildPoliceExportRecordHtml({
             <div class="info-row"><span class="info-label">Color :</span><span class="info-value">${device.color || '—'}</span></div>
             <div class="info-row"><span class="info-label">Storage :</span><span class="info-value">${device.storage || '—'}</span></div>
             <div class="info-row"><span class="info-label">Purchase Date :</span><span class="info-value">${device.purchaseDate || '—'}</span></div>
-            <div class="info-row"><span class="info-label">IMEI Status :</span><span class="info-value" style="color:#898989">${imeiStatus(device)}</span></div>
           </div>
 
           <h2>Seller Information</h2>

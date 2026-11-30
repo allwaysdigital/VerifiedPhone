@@ -178,14 +178,20 @@ export async function createDevice(req: Request, res: Response) {
   res.status(201).json(serializeDevice(device));
 }
 
-// Edits a purchase (VP-17). Only photos that were re-picked are sent and
-// replaced; the rest keep their stored URLs. The seller's declaration and the
-// sale itself are left as they were; profit is recalculated against the real
-// sale price once sold, otherwise against the expected sale price.
+// Edits a purchase that is still in stock (VP-17). Only photos that were
+// re-picked are sent and replaced; the rest keep their stored URLs. The
+// seller's declaration is left as it was, and the expected profit is
+// recalculated.
 export async function updateDevice(req: Request, res: Response) {
   const device = await Device.findOne({ _id: req.params.id, shopId: req.shop!._id });
   if (!device) {
     res.status(404).json({ error: 'Device not found' });
+    return;
+  }
+  // Once sold, the invoice and police record are already issued from these
+  // details, so the purchase is locked.
+  if (device.status === 'Sold') {
+    res.status(409).json({ error: 'This phone is already sold, so its purchase can no longer be edited.' });
     return;
   }
 
@@ -254,7 +260,7 @@ export async function updateDevice(req: Request, res: Response) {
   if (removeImages.includes('oldPhoneBill') && !oldPhoneBillUrl) device.oldPhoneBillUrl = null;
   if (removeImages.includes('sellerPhoto') && !sellerPhotoUrl) device.sellerPhotoUrl = null;
 
-  const target = device.status === 'Sold' ? device.salePrice : device.expectedSalePrice;
+  const target = device.expectedSalePrice;
   if (target !== null && target !== undefined) {
     device.profit = target - device.purchasePrice;
     device.profitPercent =
