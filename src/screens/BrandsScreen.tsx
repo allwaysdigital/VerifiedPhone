@@ -1,5 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,12 +18,41 @@ import { useShopData } from '../context/ShopDataContext';
 import BackButton from '../components/BackButton';
 import EmptyState from '../components/EmptyState';
 import PlusIcon from '../assets/icons/plus.svg';
+import TrashIcon from '../assets/icons/trash.svg';
+import type { Brand } from '../types/domain';
+import { saveErrorMessage } from '../utils/upload';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Brands'>;
 
 export default function BrandsScreen({ navigation }: Props) {
   useScreenStatusBar('dark-content', colors.white);
-  const { brands } = useShopData();
+  const { brands, deleteBrand } = useShopData();
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  // Only brands this shop added can be removed; defaults have no button.
+  const confirmRemove = (brand: Brand) => {
+    Alert.alert(
+      `Remove ${brand.name}?`,
+      `${brand.name} will no longer appear in your brand list. Phones already saved under it are not changed.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            setRemovingId(brand.id);
+            try {
+              await deleteBrand(brand.id);
+            } catch (error) {
+              Alert.alert('Could not remove brand', saveErrorMessage(error, 'this change'));
+            } finally {
+              setRemovingId(null);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -44,7 +75,27 @@ export default function BrandsScreen({ navigation }: Props) {
           <View style={styles.card}>
             {brands.map(brand => (
               <View key={brand.id} style={styles.brandRow}>
-                <Text style={styles.brandName}>{brand.name}</Text>
+                <View style={styles.brandNameWrap}>
+                  <Text style={[styles.brandName, brand.active === false && styles.brandNameDisabled]}>
+                    {brand.name}
+                  </Text>
+                  {brand.active === false ? (
+                    <Text style={styles.disabledTag}>Disabled by admin</Text>
+                  ) : null}
+                </View>
+                {brand.custom ? (
+                  removingId === brand.id ? (
+                    <ActivityIndicator size="small" color={colors.danger} />
+                  ) : (
+                    <TouchableOpacity
+                      hitSlop={12}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${brand.name}`}
+                      onPress={() => confirmRemove(brand)}>
+                      <TrashIcon width={20} height={20} color={colors.danger} />
+                    </TouchableOpacity>
+                  )
+                ) : null}
               </View>
             ))}
           </View>
@@ -98,11 +149,28 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     height: 42,
     paddingHorizontal: 12,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brandNameWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
   },
   brandName: {
     fontFamily: fonts.robotoRegular,
     fontSize: 16,
     color: colors.textMuted,
+  },
+  brandNameDisabled: {
+    color: colors.textDisabled,
+    textDecorationLine: 'line-through',
+  },
+  disabledTag: {
+    fontFamily: fonts.robotoRegular,
+    fontSize: 12,
+    color: colors.danger,
   },
 });

@@ -186,13 +186,18 @@ export default function DeviceDetailsScreen({ navigation, route }: Props) {
       <View style={styles.headerRow}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>Device Details</Text>
-        <TouchableOpacity
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Edit purchase"
-          onPress={() => navigation.navigate('AddPurchase', { deviceId: device.id })}>
-          <Text style={styles.editIcon}>✎</Text>
-        </TouchableOpacity>
+        {/* Sold phones are locked: their invoice and police record are issued. */}
+        {device.status === 'Sold' ? (
+          <View style={styles.editIconPlaceholder} />
+        ) : (
+          <TouchableOpacity
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Edit purchase"
+            onPress={() => navigation.navigate('AddPurchase', { deviceId: device.id })}>
+            <Text style={styles.editIcon}>✎</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -274,10 +279,6 @@ export default function DeviceDetailsScreen({ navigation, route }: Props) {
               <Text style={styles.detailLabel}>IMEI 1</Text>
               <Text style={styles.detailValue}>{device.imei1}</Text>
             </View>
-            <Badge
-              label={device.verification}
-              tone={device.verification === 'Verified' ? 'verified' : 'suspicious'}
-            />
           </View>
           {device.imei2 ? (
             <View style={[styles.imeiRow, styles.imeiRowSpacing]}>
@@ -285,10 +286,6 @@ export default function DeviceDetailsScreen({ navigation, route }: Props) {
                 <Text style={styles.detailLabel}>IMEI 2</Text>
                 <Text style={styles.detailValue}>{device.imei2}</Text>
               </View>
-              <Badge
-                label={device.verification}
-                tone={device.verification === 'Verified' ? 'verified' : 'suspicious'}
-              />
             </View>
           ) : null}
         </View>
@@ -539,6 +536,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: colors.text,
+  },
+  editIconPlaceholder: {
+    width: 24,
   },
   editIcon: {
     fontSize: 20,

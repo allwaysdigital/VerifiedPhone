@@ -75,9 +75,9 @@ export default function TransactionListScreen({ navigation, route }: Props) {
   useScreenStatusBar('dark-content', colors.white);
   const { devices } = useShopData();
   const [query, setQuery] = useState('');
-  // Defaults to "today's business" rather than the full history — the
-  // dealer can still widen it with the date chips below.
-  const dateFilter = useDateRangeFilter({ datePreset: 'Today' });
+  // Opens on the period the dealer came from (a Reports card passes This
+  // Month / This Year); otherwise today's business.
+  const dateFilter = useDateRangeFilter({ datePreset: route.params?.datePreset ?? 'Today' });
 
   const mode = MODE_BY_ROUTE[route.name];
   const meta = TRANSACTION_MODE_META[mode];
@@ -92,7 +92,9 @@ export default function TransactionListScreen({ navigation, route }: Props) {
         ),
     [scoped, query, mode, dateFilter.datePreset, dateFilter.customRange],
   );
-  const summaryTotal = useMemo(() => meta.summaryValue(scoped), [meta, scoped]);
+  // The header totals exactly the rows listed below it, after the date filter
+  // and search (VP-19).
+  const summaryTotal = useMemo(() => meta.summaryValue(filtered), [meta, filtered]);
   // A dealer can sell below what they paid — "Total Profit" reading
   // negative would be confusing, so Profit Overview relabels itself
   // "Total Loss" when the period nets out that way.
@@ -123,7 +125,7 @@ export default function TransactionListScreen({ navigation, route }: Props) {
       <View style={[styles.summaryCard, { backgroundColor: accentColor }]}>
         <Text style={styles.summaryLabel}>{summaryLabel}</Text>
         <Text style={styles.summaryValue}>{formatINR(Math.abs(summaryTotal))}</Text>
-        <Text style={styles.summaryCaption}>{meta.summaryCaption(scoped.length)}</Text>
+        <Text style={styles.summaryCaption}>{meta.summaryCaption(filtered.length)}</Text>
       </View>
 
       <Text style={styles.dateRangeTitle}>Date Range</Text>
@@ -141,7 +143,15 @@ export default function TransactionListScreen({ navigation, route }: Props) {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {filtered.length === 0 ? (
-          <EmptyState message={scoped.length === 0 ? meta.emptyMessage : 'No matches for your search'} />
+          <EmptyState
+            message={
+              scoped.length === 0
+                ? meta.emptyMessage
+                : query.trim()
+                ? 'No matches for your search'
+                : 'Nothing recorded in this period'
+            }
+          />
         ) : (
           <View style={styles.listCard}>
             {filtered.map((device, index) => (

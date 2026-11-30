@@ -43,7 +43,6 @@ const slides: Slide[] = [
   {
     key: 'invoice',
     titleParts: [
-      { text: 'IMEI Online Verify Karo & ' },
       { text: 'Professional Invoice', highlight: true },
       { text: ' Banao' },
     ],

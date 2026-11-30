@@ -1,4 +1,4 @@
-import { buildInvoiceHtml, shopHeaderLines } from '../../src/utils/invoice';
+import { buildInvoiceHtml, invoiceFileName, shopHeaderLines } from '../../src/utils/invoice';
 import { makeSoldDevice } from '../../test-utils/mockDevice';
 
 const QA_SHOP = { address: 'Ahmedabad', contactNumber: '9737218881', gstNumber: '' };
@@ -60,5 +60,23 @@ describe('Invoice "Brand & Model" line shows both (found on the emulator)', () =
   test('includes the brand, not just the model', () => {
     const html = invoiceHtml({ device: makeSoldDevice({ brand: 'Apple', model: 'iPhone18' }) });
     expect(html).toContain('Brand & Model:</span> Apple iPhone18');
+  });
+});
+
+describe('VP-02 · invoice PDF file name', () => {
+  test('uses the invoice number', () => {
+    expect(invoiceFileName('MH/2026-27/0001', makeSoldDevice())).toBe('Invoice-MH-2026-27-0001');
+  });
+
+  test('never falls back to "Invoice--" when the number is missing', () => {
+    const device = makeSoldDevice({ imei1: '353329111222333', saleDate: '30/11/2026' });
+    expect(invoiceFileName(null, device)).toBe('Invoice-353329111222333-30-11-2026');
+    expect(invoiceFileName('—', device)).toBe('Invoice-353329111222333-30-11-2026');
+  });
+});
+
+describe('VP-06 · invoice makes no IMEI verification claim', () => {
+  test('the terms no longer say the IMEI was verified', () => {
+    expect(invoiceHtml()).not.toMatch(/IMEI verified/i);
   });
 });

@@ -50,6 +50,11 @@ export type Device = {
 export type Brand = {
   id: string;
   name: string;
+  // true when this shop added it (it can remove it); false for a default brand.
+  custom?: boolean;
+  // false when the admin deactivated this shop-added brand: it can't be
+  // picked for new purchases. Default brands are always active.
+  active?: boolean;
 };
 
 export type PlanId = 'monthly' | 'yearly' | 'weekly_test';
@@ -117,7 +122,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
 };
 
 export const PLAN_FEATURES = [
-  'Unlimited mobile verification',
+  'Unlimited mobile entries',
   'Buy & sell mobile entries',
   'Basic stock management',
   'Generate consent letter (PDF)',

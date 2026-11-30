@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { PlanId } from '../types/domain';
+import type { DatePreset } from '../utils/dateRange';
 
 export type PendingShopDetails = {
   shopName: string;
@@ -64,9 +65,9 @@ export type RootStackParamList = {
   };
   // With a deviceId the screen edits that purchase instead of adding one.
   AddPurchase: { deviceId?: string } | undefined;
-  PurchaseList: undefined;
-  SaleList: undefined;
-  ProfitList: undefined;
+  PurchaseList: { datePreset?: DatePreset } | undefined;
+  SaleList: { datePreset?: DatePreset } | undefined;
+  ProfitList: { datePreset?: DatePreset } | undefined;
   TransactionReportPreview: {
     mode: 'purchase' | 'sale' | 'profit';
     query: string;

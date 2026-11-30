@@ -13,6 +13,7 @@ export function createMockShopDataContext(overrides: Partial<ShopDataState> = {}
     updateDevice: jest.fn(),
     markDeviceSold: jest.fn(),
     createBrand: jest.fn(),
+    deleteBrand: jest.fn(),
     registerShop: jest.fn(),
     updateShop: jest.fn(),
     startTrial: jest.fn(),

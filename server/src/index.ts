@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { connectDb } from './db';
 import { createApp } from './app';
-import { seedDefaultBrandsIfEmpty } from './models/Brand';
+import { migrateBrandCatalog } from './models/Brand';
 
 async function main() {
   if (!process.env.FIREBASE_PROJECT_ID) {
@@ -16,7 +16,7 @@ async function main() {
     );
   }
   await connectDb();
-  await seedDefaultBrandsIfEmpty();
+  await migrateBrandCatalog();
 
   const app = createApp();
   const port = Number(process.env.PORT) || 4000;

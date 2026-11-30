@@ -7,7 +7,8 @@ import React, {
   useState,
 } from 'react';
 import { subscribeToAuthState } from '../auth/session';
-import { createBrand as apiCreateBrand, listBrands } from '../api/brands';
+import { createBrand as apiCreateBrand, deleteBrand as apiDeleteBrand, listBrands } from '../api/brands';
+import { sortBrands } from '../utils/brands';
 import {
   createDevice as apiCreateDevice,
   updateDevice as apiUpdateDevice,
@@ -42,6 +43,7 @@ export type ShopDataState = {
   updateDevice: (id: string, input: DeviceUpdateInput, onProgress?: UploadProgress) => Promise<Device>;
   markDeviceSold: (id: string, input: MarkDeviceSoldInput) => Promise<Device>;
   createBrand: (name: string) => Promise<Brand>;
+  deleteBrand: (id: string) => Promise<void>;
   registerShop: (input: ShopDetailsInput) => Promise<Shop>;
   updateShop: (input: ShopDetailsInput) => Promise<Shop>;
   startTrial: (planId: PlanId) => Promise<Subscription>;
@@ -70,7 +72,7 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
       setShop(shopResult.shop);
       setSubscription(shopResult.subscription);
       setDevices(devicesResult);
-      setBrands(brandsResult);
+      setBrands(sortBrands(brandsResult));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load shop data.');
     } finally {
@@ -115,8 +117,13 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
 
   const createBrand = useCallback(async (name: string) => {
     const brand = await apiCreateBrand(name);
-    setBrands(prev => [...prev, brand].sort((a, b) => a.name.localeCompare(b.name)));
+    setBrands(prev => sortBrands([...prev, brand]));
     return brand;
+  }, []);
+
+  const deleteBrand = useCallback(async (id: string) => {
+    await apiDeleteBrand(id);
+    setBrands(prev => prev.filter(b => b.id !== id));
   }, []);
 
   const registerShop = useCallback(async (input: ShopDetailsInput) => {
@@ -158,6 +165,7 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
       updateDevice,
       markDeviceSold,
       createBrand,
+      deleteBrand,
       registerShop,
       updateShop,
       startTrial,
@@ -175,6 +183,7 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
       updateDevice,
       markDeviceSold,
       createBrand,
+      deleteBrand,
       registerShop,
       updateShop,
       startTrial,

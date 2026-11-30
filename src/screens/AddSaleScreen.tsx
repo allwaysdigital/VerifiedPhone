@@ -10,6 +10,8 @@ import { useDisableBackNavigation } from '../hooks/useDisableBackNavigation';
 import { FormInput, FormSection, FormSelect, UploadField } from '../components/FormControls';
 import BackButton from '../components/BackButton';
 import { useShopData } from '../context/ShopDataContext';
+import { formatSignedINR } from '../utils/format';
+import { saveErrorMessage } from '../utils/upload';
 import type { Device } from '../types/domain';
 import {
   MOBILE_MESSAGE,
@@ -111,7 +113,8 @@ export default function AddSaleScreen({ navigation, route }: Props) {
       // generated here anymore, it's produced on demand from Sale History.
       navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err) {
-      setSubmitError('Could not complete this sale. Please try again.');
+      console.warn('Complete sale failed:', err);
+      setSubmitError(saveErrorMessage(err, 'this sale'));
     } finally {
       setSubmitting(false);
     }
@@ -245,7 +248,7 @@ export default function AddSaleScreen({ navigation, route }: Props) {
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Profit :</Text>
                 <Text style={styles.summaryProfitValue}>
-                  ₹{profit.toLocaleString('en-IN')}
+                  {formatSignedINR(profit)}
                 </Text>
               </View>
               <View style={styles.summaryRow}>

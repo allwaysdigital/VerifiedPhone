@@ -39,9 +39,13 @@ export default function AddBrandScreen({ navigation }: Props) {
       return;
     }
 
-    const exists = brands.some(b => b.name.toLowerCase() === trimmed.toLowerCase());
-    if (exists) {
-      setError('This brand is already added');
+    const existing = brands.find(b => b.name.toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      setError(
+        existing.active === false
+          ? 'This brand has been disabled by the admin and cannot be added again.'
+          : 'This brand is already added',
+      );
       return;
     }
 
@@ -52,7 +56,9 @@ export default function AddBrandScreen({ navigation }: Props) {
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 409
-          ? 'This brand is already added'
+          ? err.message === 'Brand already exists'
+            ? 'This brand is already added'
+            : err.message
           : 'Could not add brand. Please try again.',
       );
     } finally {

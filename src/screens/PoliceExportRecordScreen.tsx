@@ -14,7 +14,6 @@ import { useShopData } from '../context/ShopDataContext';
 import { deviceName } from '../utils/format';
 import {
   buildPoliceExportRecordHtml,
-  imeiStatus,
   verificationRows,
 } from '../utils/policeExportRecord';
 
@@ -111,7 +110,6 @@ export default function PoliceExportRecordScreen({ navigation, route }: Props) {
             <DeviceField label="Color :" value={device.color} />
             <DeviceField label="Storage :" value={device.storage} />
             <DeviceField label="Purchase Date :" value={device.purchaseDate} />
-            <DeviceField label="IMEI Status :" value={imeiStatus(device)} valueColor={colors.textMuted} />
           </View>
 
           <Text style={styles.sectionTitle}>Seller Information</Text>

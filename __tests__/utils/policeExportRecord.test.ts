@@ -1,14 +1,10 @@
-import {
-  buildPoliceExportRecordHtml,
-  imeiStatus,
-  verificationRows,
-} from '../../src/utils/policeExportRecord';
+import { buildPoliceExportRecordHtml, verificationRows } from '../../src/utils/policeExportRecord';
 import { makeSoldDevice } from '../../test-utils/mockDevice';
 
 const statusOf = (rows: ReturnType<typeof verificationRows>, label: string) =>
   rows.find(r => r.label === label)?.status;
 
-describe('VP-03 · police record only states what really happened', () => {
+describe('VP-03 / VP-06 · police record only states what really happened', () => {
   test('QA case: no seller photo, Aadhaar images attached, declaration signed', () => {
     const rows = verificationRows(
       makeSoldDevice({
@@ -41,11 +37,6 @@ describe('VP-03 · police record only states what really happened', () => {
     expect(statusOf(rows, 'Digital Signature')).toBe('Not signed');
   });
 
-  test('IMEI is "Not checked" — the app has no IMEI lookup', () => {
-    expect(imeiStatus(makeSoldDevice())).toBe('Not checked');
-    expect(imeiStatus(makeSoldDevice({ imei1: '' }))).toBe('Not provided');
-  });
-
   test('the PDF has no false claims and no declaration when none was recorded', () => {
     const html = buildPoliceExportRecordHtml({
       device: makeSoldDevice({ verification: 'Verified' }),
@@ -54,7 +45,7 @@ describe('VP-03 · police record only states what really happened', () => {
     });
     expect(html).not.toContain('>Verified<');
     expect(html).not.toContain('Captured');
-    expect(html).toContain('Not checked');
+    expect(html).not.toContain('IMEI Status');
     expect(html).toContain('No seller declaration was recorded');
     expect(html).not.toContain('Seller has declared');
   });

@@ -108,3 +108,24 @@ describe('VP-04 · Export Consent Letter and View Documents', () => {
     expect(screen.queryByText('Aadhaar Front · 1 of 2')).toBeNull();
   });
 });
+
+describe('VP-06 · no IMEI "Verified" claim', () => {
+  test('IMEI numbers are shown without a "Verified" badge', () => {
+    renderScreen(makeDevice({ imei2: '356938035643817', verification: 'Verified' }));
+    expect(screen.getByText('356938035643809')).toBeTruthy();
+    expect(screen.getByText('356938035643817')).toBeTruthy();
+    expect(screen.queryByText('Verified')).toBeNull();
+  });
+});
+
+describe('VP-17 · sold phones are locked', () => {
+  test('the edit pencil shows for a phone in stock', () => {
+    renderScreen(makeDevice());
+    expect(screen.getByLabelText('Edit purchase')).toBeTruthy();
+  });
+
+  test('the edit pencil is hidden once the phone is sold', () => {
+    renderScreen(makeSoldDevice());
+    expect(screen.queryByLabelText('Edit purchase')).toBeNull();
+  });
+});

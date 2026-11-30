@@ -49,3 +49,13 @@ export function formatAxisValue(value: number): string {
 export function profitLossLabel(value: number, prefix: string = 'Total'): string {
   return `${prefix} ${value < 0 ? 'Loss' : 'Profit'}`;
 }
+
+// "1 device", "2 devices".
+export function deviceCount(count: number): string {
+  return `${count} device${count === 1 ? '' : 's'}`;
+}
+
+// "₹1,500", "-₹9,000" — the minus goes before the rupee sign.
+export function formatSignedINR(value: number): string {
+  return `${value < 0 ? '-' : ''}₹${Math.abs(value).toLocaleString('en-IN')}`;
+}

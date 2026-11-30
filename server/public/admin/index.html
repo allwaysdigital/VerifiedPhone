@@ -140,8 +140,15 @@
             <button type="submit">Add brand</button>
           </form>
           <p class="error" id="brands-error" hidden></p>
+          <h3 class="brands-section-title">Default brands</h3>
+          <p class="muted brands-section-note">Every shop sees these. Adding or deleting here changes the list for all shops.</p>
           <div class="chip-grid" id="brands-grid"></div>
           <p class="empty-state" id="brands-empty" hidden>No brands yet.</p>
+
+          <h3 class="brands-section-title">Added by shops</h3>
+          <p class="muted brands-section-note">Brands a shop added for itself. Only that shop sees them; the shop can remove them in the app.</p>
+          <div class="chip-grid" id="shop-brands-grid"></div>
+          <p class="empty-state" id="shop-brands-empty" hidden>No shop has added its own brand yet.</p>
         </section>
       </div>
     </main>

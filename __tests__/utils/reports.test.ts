@@ -1,4 +1,4 @@
-import { deviceName, formatAmount, formatAxisValue } from '../../src/utils/format';
+import { deviceCount, deviceName, formatAmount, formatAxisValue, formatSignedINR } from '../../src/utils/format';
 import { niceYAxis } from '../../src/utils/chart';
 
 describe('VP-08 · report totals show real rupees', () => {
@@ -76,5 +76,18 @@ describe('deviceName', () => {
     expect(deviceName({ brand: 'Samsung', model: 'Samsung A52' })).toBe('Samsung A52');
     expect(deviceName({ brand: 'vivo', model: 'Vivo Y21' })).toBe('Vivo Y21');
     expect(deviceName({ brand: '', model: 'Y21' })).toBe('Y21');
+  });
+});
+
+describe('Small display fixes found on the emulator', () => {
+  test('"1 device", not "1 devices"', () => {
+    expect(deviceCount(0)).toBe('0 devices');
+    expect(deviceCount(1)).toBe('1 device');
+    expect(deviceCount(2)).toBe('2 devices');
+  });
+
+  test('a loss reads "-₹9,000", not "₹-9,000"', () => {
+    expect(formatSignedINR(-9000)).toBe('-₹9,000');
+    expect(formatSignedINR(1500)).toBe('₹1,500');
   });
 });
