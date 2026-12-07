@@ -14,7 +14,6 @@ import { makeDevice } from '../../test-utils/mockDevice';
 
 jest.mock('../../src/native/downloads', () => ({ savePdfToDownloads: jest.fn() }));
 jest.mock('../../src/utils/toast', () => ({ showToast: jest.fn() }));
-// eslint-disable-next-line import/first
 import { showToast } from '../../src/utils/toast';
 
 const DEVICE = makeDevice({
