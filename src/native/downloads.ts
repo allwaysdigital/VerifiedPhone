@@ -1,4 +1,5 @@
 import { Alert, NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import Share from 'react-native-share';
 
 export type SavedDownload = { uri: string; name: string };
 
@@ -40,11 +41,24 @@ export async function openDownloadedFile(uri: string, mimeType: string): Promise
 
 // Saves a generated PDF to Downloads and tells the user where it went, with
 // an option to open it. `title` is the alert heading, e.g. "Invoice downloaded".
+// iOS has no shared Downloads folder: it opens Apple's "Save to Files" sheet
+// with the PDF instead, where the user picks the folder.
 export async function savePdfToDownloads(
   filePath: string,
   fileName: string,
   title: string,
 ): Promise<void> {
+  if (Platform.OS === 'ios') {
+    await Share.open({
+      url: filePath.startsWith('file://') ? filePath : `file://${filePath}`,
+      type: 'application/pdf',
+      filename: fileName,
+      title,
+      saveToFiles: true,
+      failOnCancel: false,
+    });
+    return;
+  }
   const { uri, name } = await saveToDownloads(filePath, `${fileName}.pdf`, 'application/pdf');
   Alert.alert(title, `Saved to your Downloads folder as ${name}.`, [
     { text: 'OK', style: 'cancel' },

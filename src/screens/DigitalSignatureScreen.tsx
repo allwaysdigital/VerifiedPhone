@@ -4,7 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  ToastAndroid,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -16,6 +15,7 @@ import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import { FormCheckbox } from '../components/FormControls';
 import SignaturePad, { SignaturePadHandle } from '../components/SignaturePad';
 import { useShopData } from '../context/ShopDataContext';
+import { showToast } from '../utils/toast';
 import { saveErrorMessage, savingLabel } from '../utils/upload';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DigitalSignature'>;
@@ -67,7 +67,7 @@ export default function DigitalSignatureScreen({ navigation, route }: Props) {
         aadhaarFrontUri: purchaseData.aadhaarFront,
         aadhaarBackUri: purchaseData.aadhaarBack,
       }, setUploadProgress);
-      ToastAndroid.show('Purchase saved', ToastAndroid.SHORT);
+      showToast('Purchase saved');
       navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err) {
       console.warn('Save purchase failed:', err);

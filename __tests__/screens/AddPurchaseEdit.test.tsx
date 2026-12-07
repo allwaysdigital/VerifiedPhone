@@ -3,7 +3,6 @@
  */
 
 import React from 'react';
-import { ToastAndroid } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import AddPurchaseScreen from '../../src/screens/AddPurchaseScreen';
@@ -14,6 +13,9 @@ import { createMockNavigation } from '../../test-utils/mockNavigation';
 import { makeDevice } from '../../test-utils/mockDevice';
 
 jest.mock('../../src/native/downloads', () => ({ savePdfToDownloads: jest.fn() }));
+jest.mock('../../src/utils/toast', () => ({ showToast: jest.fn() }));
+// eslint-disable-next-line import/first
+import { showToast } from '../../src/utils/toast';
 
 const DEVICE = makeDevice({
   imei1: '356938035643809',
@@ -84,7 +86,6 @@ describe('VP-17 · editing a purchase', () => {
   });
 
   test('saving updates the phone directly, without asking for the signature again', async () => {
-    const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
     const { navigation, shopData } = renderAddPurchase({ deviceId: DEVICE.id });
 
     fireEvent.changeText(screen.getByDisplayValue('8000'), '7500');
@@ -108,7 +109,7 @@ describe('VP-17 · editing a purchase', () => {
     );
     expect(navigation.navigate).not.toHaveBeenCalledWith('DigitalSignature', expect.anything());
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
-    expect(toast).toHaveBeenCalledWith('Purchase updated', expect.any(Number));
+    expect(showToast).toHaveBeenCalledWith('Purchase updated');
   });
 
   test('a failed save keeps the form open and says what happened', async () => {

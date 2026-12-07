@@ -3,12 +3,17 @@
  */
 
 import React from 'react';
-import { TextInput } from 'react-native';
+import { Alert, TextInput } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import SettingsScreen from '../../src/screens/SettingsScreen';
 import { ShopDataContext } from '../../src/context/ShopDataContext';
 import { createMockShopDataContext } from '../../test-utils/mockShopData';
 import { createMockNavigation } from '../../test-utils/mockNavigation';
+
+jest.mock('../../src/auth/session', () => ({
+  ...jest.requireActual('../../src/auth/session'),
+  logout: jest.fn().mockResolvedValue(undefined),
+}));
 
 // Field order as rendered: Shop Name, GST Number, Address, Contact Number
 function getFields() {
@@ -116,5 +121,43 @@ describe('SettingsScreen shop details form', () => {
         expect.objectContaining({ address: '123 Main Street, Mumbai' }),
       ),
     );
+  });
+});
+
+describe('Delete Account (App Store requirement)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('asks twice, then deletes the account and logs out', async () => {
+    const shopApi = jest.requireActual('../../src/api/shop');
+    const del = jest.spyOn(shopApi, 'deleteMyAccount').mockResolvedValue(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { navigation } = renderScreen();
+
+    fireEvent.press(screen.getByText('Delete Account'));
+    expect(alert.mock.calls[0][0]).toBe('Delete your account?');
+    expect(del).not.toHaveBeenCalled();
+
+    const first = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    first.find(b => b.text === 'Continue')!.onPress!();
+    expect(alert.mock.calls[1][0]).toBe('Are you sure?');
+    expect(del).not.toHaveBeenCalled();
+
+    const second = alert.mock.calls[1][2] as { text: string; onPress?: () => void }[];
+    second.find(b => b.text === 'Delete Account')!.onPress!();
+    await waitFor(() => expect(del).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Login' }] }),
+    );
+  });
+
+  test('Cancel deletes nothing', () => {
+    const shopApi = jest.requireActual('../../src/api/shop');
+    const del = jest.spyOn(shopApi, 'deleteMyAccount').mockResolvedValue(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    renderScreen();
+    fireEvent.press(screen.getByText('Delete Account'));
+    const first = alert.mock.calls[alert.mock.calls.length - 1][2] as { text: string; onPress?: () => void }[];
+    first.find(b => b.text === 'Cancel')?.onPress?.();
+    expect(del).not.toHaveBeenCalled();
   });
 });

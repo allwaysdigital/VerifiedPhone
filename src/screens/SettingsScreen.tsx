@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +19,8 @@ import { colors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
 import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import { logout } from '../auth/session';
+import { deleteMyAccount } from '../api/shop';
+import { saveErrorMessage } from '../utils/upload';
 import { useShopData } from '../context/ShopDataContext';
 import ShopIcon from '../assets/icons/shop_details_icon.svg';
 import AddBrandPersonIcon from '../assets/icons/add_brand_person.svg';
@@ -146,7 +150,7 @@ export default function SettingsScreen({ navigation }: Props) {
       const logoUri = shopLogo && !shopLogo.startsWith('http') ? shopLogo : null;
       await updateShop({ shopName, gstNumber, address, contactNumber, logoUri });
     } catch (err) {
-      setSaveError('Could not save shop details. Please try again.');
+      setSaveError(saveErrorMessage(err, 'shop details'));
     } finally {
       setSaving(false);
     }
@@ -178,6 +182,42 @@ export default function SettingsScreen({ navigation }: Props) {
     navigation
       .getParent<NativeStackNavigationProp<RootStackParamList>>()
       ?.reset({ index: 0, routes: [{ name: 'Login' }] });
+  };
+
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const deleteAccountNow = async () => {
+    setDeletingAccount(true);
+    try {
+      await deleteMyAccount();
+      Alert.alert('Account deleted', 'Your shop account has been deleted.');
+      await handleLogout();
+    } catch (error) {
+      Alert.alert('Could not delete account', saveErrorMessage(error, 'this change'));
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  // Self-service deletion (required by the App Store). Asked twice because it
+  // can't be undone.
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete your account?',
+      'Your shop profile, login and the brands you added will be permanently deleted, and any active subscription will be cancelled. Phone purchase and sale records are kept as described in our privacy policy. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Are you sure?', 'This permanently deletes your shop account.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Delete Account', style: 'destructive', onPress: deleteAccountNow },
+            ]),
+        },
+      ],
+    );
   };
 
   return (
@@ -322,6 +362,18 @@ export default function SettingsScreen({ navigation }: Props) {
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <LogoutIcon />
           <Text style={styles.logoutText}>Logout</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.deleteAccountButton}
+          onPress={handleDeleteAccount}
+          disabled={deletingAccount}
+          accessibilityRole="button">
+          {deletingAccount ? (
+            <ActivityIndicator size="small" color={colors.danger} />
+          ) : (
+            <Text style={styles.deleteAccountText}>Delete Account</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -497,5 +549,18 @@ const styles = StyleSheet.create({
     fontFamily: fonts.robotoBold,
     color: colors.white,
     fontSize: 18,
+  },
+  deleteAccountButton: {
+    marginTop: 12,
+    marginBottom: 8,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteAccountText: {
+    fontFamily: fonts.robotoMedium,
+    color: colors.danger,
+    fontSize: 15,
+    textDecorationLine: 'underline',
   },
 });

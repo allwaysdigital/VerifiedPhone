@@ -3,7 +3,7 @@ import { requireAuth } from '../middleware/requireAuth';
 import { resolveShop } from '../middleware/resolveShop';
 import { upload } from '../upload/multerConfig';
 import { asyncHandler } from '../utils/asyncHandler';
-import { getMe, register, updateMe } from '../controllers/shops.controller';
+import { deleteMe, getMe, register, updateMe } from '../controllers/shops.controller';
 
 const router = Router();
 
@@ -22,5 +22,6 @@ router.patch(
   upload.single('shopLogo'),
   asyncHandler(updateMe),
 );
+router.delete('/me', requireAuth, asyncHandler(resolveShop), asyncHandler(deleteMe));
 
 export default router;

@@ -70,3 +70,9 @@ export async function updateShop(input: ShopDetailsInput): Promise<ShopWithSubsc
   );
   return toClient(raw);
 }
+
+// Permanently deletes this shop account (profile, login, own brands) and
+// cancels any AutoPay subscription. Phone records are kept per the policy.
+export async function deleteMyAccount(): Promise<void> {
+  await request<{ ok: boolean }>('/api/shops/me', { method: 'DELETE' });
+}

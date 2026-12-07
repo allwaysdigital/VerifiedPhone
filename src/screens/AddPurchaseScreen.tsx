@@ -4,7 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  ToastAndroid,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -22,6 +21,7 @@ import {
   UploadField,
 } from '../components/FormControls';
 import { useShopData } from '../context/ShopDataContext';
+import { showToast } from '../utils/toast';
 import {
   IMEI_MESSAGE,
   MOBILE_MESSAGE,
@@ -193,7 +193,7 @@ export default function AddPurchaseScreen({ navigation, route }: Props) {
         },
         setUploadProgress,
       );
-      ToastAndroid.show('Purchase updated', ToastAndroid.SHORT);
+      showToast('Purchase updated');
       navigation.goBack();
     } catch (error) {
       console.warn('Edit purchase failed:', error);
