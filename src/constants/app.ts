@@ -1,6 +1,12 @@
-// Shown in Settings → About App and App Support. Update on every release;
-// a test checks APP_VERSION matches versionName in android/app/build.gradle.
-export const APP_VERSION = '1.1';
+import { Platform } from 'react-native';
+
+// Shown in Settings → About App and App Support. Android and iOS are released
+// separately, so each has its own version. Update on every release; a test
+// checks these match android/app/build.gradle (versionName) and the iOS
+// project (MARKETING_VERSION).
+export const ANDROID_APP_VERSION = '1.1';
+export const IOS_APP_VERSION = '1.0';
+export const APP_VERSION = Platform.OS === 'ios' ? IOS_APP_VERSION : ANDROID_APP_VERSION;
 export const APP_BUILD = '2026.12.07';
 
 // Shown in place of the shop name until the dealer's own shop has loaded.

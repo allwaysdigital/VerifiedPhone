@@ -1,6 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { APP_VERSION, SUPPORT_PHONE, SUPPORT_WHATSAPP } from '../../src/constants/app';
+import {
+  ANDROID_APP_VERSION,
+  IOS_APP_VERSION,
+  SUPPORT_PHONE,
+  SUPPORT_WHATSAPP,
+} from '../../src/constants/app';
 
 describe('VP-12 · support number', () => {
   test('uses the real number for phone and WhatsApp', () => {
@@ -33,9 +38,18 @@ describe('VP-12 · support number', () => {
 });
 
 describe('VP-20 · version shown in the app', () => {
-  test('matches the Android versionName, so every build shows its real version', () => {
+  test('Android matches versionName in build.gradle', () => {
     const gradle = fs.readFileSync(path.join(__dirname, '../../android/app/build.gradle'), 'utf8');
     const versionName = gradle.match(/versionName "([^"]+)"/)?.[1];
-    expect(APP_VERSION).toBe(versionName);
+    expect(ANDROID_APP_VERSION).toBe(versionName);
+  });
+
+  test('iOS matches MARKETING_VERSION in the Xcode project', () => {
+    const pbx = fs.readFileSync(
+      path.join(__dirname, '../../ios/VerifiedPhone.xcodeproj/project.pbxproj'),
+      'utf8',
+    );
+    const versions = new Set(Array.from(pbx.matchAll(/MARKETING_VERSION = ([^;]+);/g), m => m[1]));
+    expect(Array.from(versions)).toEqual([IOS_APP_VERSION]);
   });
 });
