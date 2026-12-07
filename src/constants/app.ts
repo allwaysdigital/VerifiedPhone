@@ -1,7 +1,7 @@
 // Shown in Settings → About App and App Support. Update on every release;
 // a test checks APP_VERSION matches versionName in android/app/build.gradle.
-export const APP_VERSION = '1.1.1';
-export const APP_BUILD = '2026.11.30';
+export const APP_VERSION = '1.1';
+export const APP_BUILD = '2026.12.07';
 
 // Shown in place of the shop name until the dealer's own shop has loaded.
 export const APP_NAME = 'Verified Phone';
