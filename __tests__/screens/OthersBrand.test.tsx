@@ -58,11 +58,7 @@ describe('Add Purchase: "Others" adds a new brand', () => {
     fireEvent.changeText(screen.getByPlaceholderText(/brand/i), 'Lava');
     fireEvent.press(screen.getAllByText('Add Brand').pop()!);
     await waitFor(() => expect(createBrand).toHaveBeenCalledWith('Lava'));
-    expect(navigation.navigate).toHaveBeenCalledWith({
-      name: 'AddPurchase',
-      params: { newBrand: 'Lava' },
-      merge: true,
-    });
+    expect(navigation.popTo).toHaveBeenCalledWith('AddPurchase', { newBrand: 'Lava' }, { merge: true });
   });
 
   test('typing a brand that already exists just selects it', () => {
@@ -70,10 +66,6 @@ describe('Add Purchase: "Others" adds a new brand', () => {
     fireEvent.changeText(screen.getByPlaceholderText(/brand/i), 'samsung');
     fireEvent.press(screen.getAllByText('Add Brand').pop()!);
     expect(createBrand).not.toHaveBeenCalled();
-    expect(navigation.navigate).toHaveBeenCalledWith({
-      name: 'AddPurchase',
-      params: { newBrand: 'Samsung' },
-      merge: true,
-    });
+    expect(navigation.popTo).toHaveBeenCalledWith('AddPurchase', { newBrand: 'Samsung' }, { merge: true });
   });
 });

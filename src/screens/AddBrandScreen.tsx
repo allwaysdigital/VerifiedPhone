@@ -27,10 +27,12 @@ export default function AddBrandScreen({ navigation, route }: Props) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Opened from Add Purchase ("Others"): go back there with this brand selected.
+  // Opened from Add Purchase ("Others"): close this screen and return to that
+  // same Add Purchase with the brand selected. popTo, not navigate: navigate
+  // would open a second Add Purchase on top of this screen.
   const finish = (name: string) => {
     if (forPurchase) {
-      navigation.navigate({ name: 'AddPurchase', params: { newBrand: name }, merge: true });
+      navigation.popTo('AddPurchase', { newBrand: name }, { merge: true });
     } else {
       navigation.goBack();
     }
