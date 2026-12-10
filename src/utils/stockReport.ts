@@ -1,6 +1,7 @@
 import { colors } from '../theme/colors';
 import { formatINR } from './format';
 import type { Device, Shop } from '../types/domain';
+import { PRINT_COLORS_CSS } from './pdfStyles';
 
 export type BrandRow = { brand: string; units: number; purchaseValue: number };
 
@@ -153,6 +154,7 @@ export function buildStockReportHtml({
       <head>
         <meta charset="utf-8" />
         <style>
+          ${PRINT_COLORS_CSS}
           body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #303030; padding: 0; margin: 0; }
           .header { background: ${colors.primary}; color: #fff; text-align: center; padding: 26px 16px; }
           .header h1 { margin: 0 0 6px; font-size: 22px; }

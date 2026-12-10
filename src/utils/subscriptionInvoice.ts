@@ -2,6 +2,7 @@ import { colors } from '../theme/colors';
 import { formatINR } from './format';
 import { PLANS, type Shop } from '../types/domain';
 import type { Invoice } from '../api/subscription';
+import { PRINT_COLORS_CSS } from './pdfStyles';
 
 // The business that receives subscription payments (as shown on the UPI
 // AutoPay mandate). Add a GSTIN here once available to print it.
@@ -50,6 +51,7 @@ export function buildSubscriptionInvoiceHtml(invoice: Invoice, shop: Shop | null
       <head>
         <meta charset="utf-8" />
         <style>
+          ${PRINT_COLORS_CSS}
           * { box-sizing: border-box; }
           body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #0f172a; margin: 0; padding: 32px; font-size: 13px; }
           .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid ${colors.primary}; padding-bottom: 16px; }

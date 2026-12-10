@@ -40,3 +40,32 @@ describe('iOS · PDF downloads', () => {
     );
   });
 });
+
+describe('iOS · PDFs keep their background colours', () => {
+  const { PRINT_COLORS_CSS } = jest.requireActual('../../src/utils/pdfStyles');
+  const { buildInvoiceHtml, shopHeaderLines } = jest.requireActual('../../src/utils/invoice');
+  const { makeSoldDevice } = jest.requireActual('../../test-utils/mockDevice');
+
+  test('the invoice asks the printer to keep colours', () => {
+    const html = buildInvoiceHtml({
+      shopName: 'Makvana Phone',
+      shopLines: shopHeaderLines(null),
+      invoiceNumber: 'MP/2026-27/0002',
+      invoiceDate: '30/11/2026',
+      device: makeSoldDevice(),
+      customerName: 'QA Buyer',
+      customerMobile: '9999900006',
+      customerAddress: '',
+      salePrice: 10500,
+      warrantyPeriod: '6 months',
+    });
+    expect(html).toContain(PRINT_COLORS_CSS);
+  });
+
+  test('every PDF template includes the rule', () => {
+    const fs = jest.requireActual('fs');
+    ['invoice', 'subscriptionInvoice', 'stockReport', 'consentLetter', 'policeExportRecord', 'transactionReport'].forEach(
+      name => expect(fs.readFileSync(`${__dirname}/../../src/utils/${name}.ts`, 'utf8')).toContain('${PRINT_COLORS_CSS}'),
+    );
+  });
+});

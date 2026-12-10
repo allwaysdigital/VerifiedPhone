@@ -1,6 +1,7 @@
 import { colors } from '../theme/colors';
 import type { Device } from '../types/domain';
 import { deviceName } from './format';
+import { PRINT_COLORS_CSS } from './pdfStyles';
 
 export function escapeHtml(value: string): string {
   return value
@@ -57,6 +58,7 @@ export function buildInvoiceHtml(params: {
       <head>
         <meta charset="utf-8" />
         <style>
+          ${PRINT_COLORS_CSS}
           body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #303030; padding: 0; margin: 0; }
           .header { background: ${colors.primary}; color: #fff; text-align: center; padding: 28px 16px; }
           .header h1 { margin: 0 0 6px; font-size: 24px; }

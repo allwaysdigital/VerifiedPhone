@@ -2,6 +2,7 @@ import { colors } from '../theme/colors';
 import { formatINR, profitLossLabel } from './format';
 import type { TransactionMode } from './transactions';
 import type { Device, Shop } from '../types/domain';
+import { PRINT_COLORS_CSS } from './pdfStyles';
 
 const MODE_META: Record<
   TransactionMode,
@@ -98,6 +99,7 @@ export function buildTransactionReportHtml({
       <head>
         <meta charset="utf-8" />
         <style>
+          ${PRINT_COLORS_CSS}
           body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #303030; padding: 0; margin: 0; }
           .header { background: ${accent}; color: #fff; text-align: center; padding: 26px 16px; }
           .header h1 { margin: 0 0 6px; font-size: 22px; }

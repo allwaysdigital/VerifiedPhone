@@ -1,6 +1,7 @@
 import { colors } from '../theme/colors';
 import type { Device, Shop } from '../types/domain';
 import { deviceName } from './format';
+import { PRINT_COLORS_CSS } from './pdfStyles';
 
 export type VerificationRow = { label: string; status: string; provided: boolean };
 
@@ -91,6 +92,7 @@ export function buildPoliceExportRecordHtml({
       <head>
         <meta charset="utf-8" />
         <style>
+          ${PRINT_COLORS_CSS}
           body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #303030; padding: 0; margin: 0; }
           .header { background: ${colors.danger}; color: #fff; text-align: center; padding: 26px 16px; }
           .header h1 { margin: 0 0 6px; font-size: 22px; }

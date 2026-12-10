@@ -1,6 +1,7 @@
 import { colors } from '../theme/colors';
 import type { Device, Shop } from '../types/domain';
 import { deviceName } from './format';
+import { PRINT_COLORS_CSS } from './pdfStyles';
 
 function escapeHtml(value: string | number | null | undefined): string {
   return String(value ?? '')
@@ -44,6 +45,7 @@ export function buildConsentLetterHtml(device: Device, shop: Shop | null, genera
       <head>
         <meta charset="utf-8" />
         <style>
+          ${PRINT_COLORS_CSS}
           body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #1f2937; margin: 0; padding: 32px; font-size: 13px; line-height: 1.5; }
           .header { border-bottom: 3px solid ${colors.primary}; padding-bottom: 12px; margin-bottom: 20px; }
           .header h1 { margin: 0; font-size: 20px; }
