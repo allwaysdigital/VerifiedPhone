@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
+import BackButton from '../components/BackButton';
 import { fonts } from '../theme/fonts';
 import { useScreenStatusBar } from '../hooks/useScreenStatusBar';
 import ShopIcon from '../assets/icons/shop_details_icon.svg';
@@ -73,7 +74,15 @@ export default function RegisterScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Text style={styles.header}>Register</Text>
+      <View style={styles.headerRow}>
+        {/* iPhones have no system back button. */}
+        {navigation.canGoBack() ? (
+          <View style={styles.headerBack}>
+            <BackButton onPress={() => navigation.goBack()} />
+          </View>
+        ) : null}
+        <Text style={styles.header}>Register</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.card}>
           <View style={styles.titleRow}>
@@ -171,12 +180,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.white,
   },
+  headerRow: {
+    justifyContent: 'center',
+    marginTop: 16,
+    marginBottom: 24,
+  },
+  headerBack: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 1,
+  },
   header: {
     fontFamily: fonts.interMedium,
     fontSize: 20,
     textAlign: 'center',
-    marginTop: 16,
-    marginBottom: 24,
   },
   scrollContent: {
     paddingHorizontal: 16,

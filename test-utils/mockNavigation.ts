@@ -2,6 +2,7 @@ export function createMockNavigation(overrides: Record<string, unknown> = {}) {
   const navigation: any = {
     navigate: jest.fn(),
     goBack: jest.fn(),
+    canGoBack: jest.fn(() => true),
     reset: jest.fn(),
     replace: jest.fn(),
     setOptions: jest.fn(),

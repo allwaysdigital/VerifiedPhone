@@ -158,6 +158,7 @@ export default function SubscriptionPlansScreen({ navigation }: Props) {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <SubscriptionHeader
         variant="tall"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
         title={shop?.shopName || 'My Shop'}
         subtitle={
           <>

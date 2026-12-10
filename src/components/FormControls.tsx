@@ -63,6 +63,8 @@ type FormSelectProps = {
   options: string[];
   value: string | null;
   onChange: (value: string) => void;
+  // Shown in the picker when there is nothing to choose.
+  emptyMessage?: string;
 };
 
 export function FormSelect({
@@ -73,6 +75,7 @@ export function FormSelect({
   options,
   value,
   onChange,
+  emptyMessage = 'Nothing to choose yet',
 }: FormSelectProps) {
   const [open, setOpen] = useState(false);
   // Keeps the last options above Android's navigation bar (edge-to-edge).
@@ -103,6 +106,7 @@ export function FormSelect({
             <FlatList
               data={options}
               keyExtractor={item => item}
+              ListEmptyComponent={<Text style={styles.modalEmptyText}>{emptyMessage}</Text>}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalOption}
@@ -323,6 +327,13 @@ const styles = StyleSheet.create({
   modalOptionText: {
     fontSize: 16,
     color: colors.text,
+  },
+  modalEmptyText: {
+    paddingVertical: 20,
+    paddingHorizontal: 20,
+    fontSize: 15,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
   checkboxRow: {
     flexDirection: 'row',

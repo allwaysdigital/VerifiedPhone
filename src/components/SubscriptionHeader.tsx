@@ -32,7 +32,21 @@ export default function SubscriptionHeader({ variant, title, subtitle, onBack, o
       ]}>
       <View style={styles.row}>
         {isTall ? (
-          <HeaderLogo width={32} height={32} />
+          <>
+            {/* iPhones have no system back button, so screens that can go
+                back show an arrow here too. */}
+            {onBack ? (
+              <TouchableOpacity
+                onPress={onBack}
+                hitSlop={12}
+                style={styles.backButton}
+                accessibilityRole="button"
+                accessibilityLabel="Back">
+                <BackArrowIcon width={22} height={22} color={colors.white} />
+              </TouchableOpacity>
+            ) : null}
+            <HeaderLogo width={32} height={32} />
+          </>
         ) : (
           <TouchableOpacity onPress={onBack} hitSlop={12} style={styles.backButton}>
             <BackArrowIcon width={22} height={22} color={colors.white} />

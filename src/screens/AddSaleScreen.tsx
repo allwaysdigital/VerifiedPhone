@@ -133,6 +133,7 @@ export default function AddSaleScreen({ navigation, route }: Props) {
             label=""
             placeholder="Select Phone"
             options={availableDevices.map(phoneLabel)}
+            emptyMessage="No phones in stock. Add a purchase first."
             value={selectedPhone}
             error={showErrors ? errors.selectedPhone : undefined}
             onChange={handleSelectPhone}
