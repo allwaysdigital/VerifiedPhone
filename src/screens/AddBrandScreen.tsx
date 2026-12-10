@@ -19,12 +19,22 @@ import BackButton from '../components/BackButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddBrand'>;
 
-export default function AddBrandScreen({ navigation }: Props) {
+export default function AddBrandScreen({ navigation, route }: Props) {
+  const forPurchase = route.params?.forPurchase === true;
   useScreenStatusBar('dark-content', colors.white);
   const { brands, createBrand } = useShopData();
   const [brandName, setBrandName] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Opened from Add Purchase ("Others"): go back there with this brand selected.
+  const finish = (name: string) => {
+    if (forPurchase) {
+      navigation.navigate({ name: 'AddPurchase', params: { newBrand: name }, merge: true });
+    } else {
+      navigation.goBack();
+    }
+  };
 
   const handleBrandNameChange = (value: string) => {
     setBrandName(value);
@@ -40,6 +50,11 @@ export default function AddBrandScreen({ navigation }: Props) {
     }
 
     const existing = brands.find(b => b.name.toLowerCase() === trimmed.toLowerCase());
+    // From Add Purchase, a brand that already exists is simply selected.
+    if (existing && forPurchase && existing.active !== false) {
+      finish(existing.name);
+      return;
+    }
     if (existing) {
       setError(
         existing.active === false
@@ -51,8 +66,8 @@ export default function AddBrandScreen({ navigation }: Props) {
 
     setSaving(true);
     try {
-      await createBrand(trimmed);
-      navigation.goBack();
+      const created = await createBrand(trimmed);
+      finish(created.name);
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 409

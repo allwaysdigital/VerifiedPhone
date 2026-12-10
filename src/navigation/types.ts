@@ -51,7 +51,9 @@ export type RootStackParamList = {
   DeviceDetails: { deviceId: string };
   DeviceHistory: { imei1: string };
   Brands: undefined;
-  AddBrand: undefined;
+  // forPurchase: opened from Add Purchase's "Others"; the new brand is sent
+  // back and selected there.
+  AddBrand: { forPurchase?: boolean } | undefined;
   AddSale: { deviceId?: string } | undefined;
   Stock: undefined;
   StockList: { brand?: string; searchQuery?: string } | undefined;
@@ -64,7 +66,8 @@ export type RootStackParamList = {
     customEndIso?: string;
   };
   // With a deviceId the screen edits that purchase instead of adding one.
-  AddPurchase: { deviceId?: string } | undefined;
+  // newBrand: a brand just added from the brand list, to select.
+  AddPurchase: { deviceId?: string; newBrand?: string } | undefined;
   PurchaseList: { datePreset?: DatePreset } | undefined;
   SaleList: { datePreset?: DatePreset } | undefined;
   ProfitList: { datePreset?: DatePreset } | undefined;

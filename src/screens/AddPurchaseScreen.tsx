@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -101,6 +101,16 @@ export default function AddPurchaseScreen({ navigation, route }: Props) {
   const [aadhaarBack, setAadhaarBack] = useState<string | null>(editing?.aadhaarBackUrl ?? null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
+
+  // A brand just added from the brand list ("Others" → Add Brand).
+  const newBrand = route.params?.newBrand;
+  useEffect(() => {
+    if (newBrand) {
+      setBrand(newBrand);
+      setErrors(prev => (prev.brand ? { ...prev, brand: undefined } : prev));
+      navigation.setParams({ newBrand: undefined });
+    }
+  }, [newBrand, navigation]);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [saveError, setSaveError] = useState('');
 
@@ -260,6 +270,11 @@ export default function AddPurchaseScreen({ navigation, route }: Props) {
             value={brand}
             error={errors.brand}
             onChange={value => {
+              // "Others" lets the dealer add the brand that is missing.
+              if (value.trim().toLowerCase() === 'others') {
+                navigation.navigate('AddBrand', { forPurchase: true });
+                return;
+              }
               setBrand(value);
               clearError('brand');
             }}
