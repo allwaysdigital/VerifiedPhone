@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
@@ -28,6 +28,7 @@ export default function LoginScreen({ navigation, route }: Props) {
   useScreenStatusBar('dark-content', colors.white);
   const [dialCode, setDialCode] = useState(DEFAULT_COUNTRY_CODE.dialCode);
   const [codePickerVisible, setCodePickerVisible] = useState(false);
+  const insets = useSafeAreaInsets();
   const [phoneNumber, setPhoneNumber] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -108,7 +109,7 @@ export default function LoginScreen({ navigation, route }: Props) {
               style={styles.modalBackdrop}
               activeOpacity={1}
               onPress={() => setCodePickerVisible(false)}>
-              <View style={styles.modalSheet}>
+              <View style={[styles.modalSheet, { paddingBottom: 8 + insets.bottom }]}>
                 <FlatList
                   data={COUNTRY_CODES}
                   keyExtractor={item => item.dialCode}

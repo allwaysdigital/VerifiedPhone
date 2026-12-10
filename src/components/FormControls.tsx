@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { colors } from '../theme/colors';
 import UploadIcon from '../assets/icons/upload_icon.svg';
@@ -74,6 +75,8 @@ export function FormSelect({
   onChange,
 }: FormSelectProps) {
   const [open, setOpen] = useState(false);
+  // Keeps the last options above Android's navigation bar (edge-to-edge).
+  const insets = useSafeAreaInsets();
   return (
     <View style={styles.field}>
       {label ? (
@@ -96,7 +99,7 @@ export function FormSelect({
           style={styles.modalBackdrop}
           activeOpacity={1}
           onPress={() => setOpen(false)}>
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, { paddingBottom: 8 + insets.bottom }]}>
             <FlatList
               data={options}
               keyExtractor={item => item}
@@ -158,6 +161,7 @@ export function UploadField({
   testID?: string;
 }) {
   const [pickerVisible, setPickerVisible] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const pickFrom = async (source: 'camera' | 'library') => {
     setPickerVisible(false);
@@ -218,7 +222,7 @@ export function UploadField({
           style={styles.modalBackdrop}
           activeOpacity={1}
           onPress={() => setPickerVisible(false)}>
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, { paddingBottom: 8 + insets.bottom }]}>
             <TouchableOpacity style={styles.modalOption} onPress={() => pickFrom('camera')}>
               <Text style={styles.modalOptionText}>Take Photo</Text>
             </TouchableOpacity>

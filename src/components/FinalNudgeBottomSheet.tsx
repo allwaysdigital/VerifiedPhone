@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
 import { AlertTriangleIcon } from './SubscriptionIcons';
@@ -24,10 +25,11 @@ export default function FinalNudgeBottomSheet({
   onChoosePlan,
   onLater,
 }: Props) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onLater}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: 32 + insets.bottom }]}>
           <View style={styles.dragHandleWrap}>
             <View style={styles.dragHandle} />
           </View>
