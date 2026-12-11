@@ -26,6 +26,7 @@ import {
 } from '../api/subscription';
 import { getAuthErrorMessage } from '../auth/session';
 import SubscriptionHeader from '../components/SubscriptionHeader';
+import { PRIVACY_POLICY_URL } from '../constants/app';
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -387,7 +388,11 @@ export default function SubscriptionPlansScreen({ navigation }: Props) {
         <View style={styles.legalRow}>
           <Text style={styles.legalLink}>Terms</Text>
           <Text style={styles.legalDot}>·</Text>
-          <Text style={styles.legalLink}>Privacy Policy</Text>
+          <TouchableOpacity
+            onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+            accessibilityRole="link">
+            <Text style={styles.legalLink}>Privacy Policy</Text>
+          </TouchableOpacity>
           <Text style={styles.legalDot}>·</Text>
           <TouchableOpacity onPress={handleRefresh} disabled={refreshing}>
             <Text style={styles.legalLinkAccent}>

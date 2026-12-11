@@ -16,3 +16,7 @@ export const APP_NAME = 'Verified Phone';
 export const SUPPORT_PHONE = '+91 97374 18881';
 export const SUPPORT_EMAIL = 'support@verifiedphone.app';
 export const SUPPORT_WHATSAPP = SUPPORT_PHONE;
+
+// Public policy pages (GitHub Pages: always on, unlike the free API server).
+export const PRIVACY_POLICY_URL = 'https://allwaysdigital.github.io/VerifiedPhone/privacy-policy/';
+export const DELETE_ACCOUNT_URL = 'https://allwaysdigital.github.io/VerifiedPhone/delete-account/';
