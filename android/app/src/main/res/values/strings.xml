@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">VerifiedPhone</string>
+    <!-- Meta (Facebook) SDK. The client token is meant to ship in the app; the
+         App Secret must never be added here. -->
+    <string name="facebook_app_id" translatable="false">4050883875053090</string>
+    <string name="facebook_client_token" translatable="false">77bbb3e680b1d9fe34ff4c19a6f050fa</string>
 </resources>

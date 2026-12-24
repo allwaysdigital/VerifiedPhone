@@ -175,7 +175,10 @@ export async function createDevice(req: Request, res: Response) {
     aadhaarBackUrl,
   });
 
-  res.status(201).json(serializeDevice(device));
+  // Lets the app report the shop's first purchase entry once. Decided here so
+  // reinstalling the app can't repeat it.
+  const isFirstPurchase = !(await Device.exists({ shopId: req.shop!._id, _id: { $ne: device._id } }));
+  res.status(201).json({ ...serializeDevice(device), isFirstPurchase });
 }
 
 // Edits a purchase that is still in stock (VP-17). Only photos that were
@@ -331,5 +334,10 @@ export async function markDeviceSold(req: Request, res: Response) {
   device.invoiceNumber = await nextInvoiceNumber(req.shop!._id, req.shop!.shopName, device.soldAt);
   await device.save();
 
-  res.json(serializeDevice(device));
+  const isFirstSale = !(await Device.exists({
+    shopId: req.shop!._id,
+    status: 'Sold',
+    _id: { $ne: device._id },
+  }));
+  res.json({ ...serializeDevice(device), isFirstSale });
 }

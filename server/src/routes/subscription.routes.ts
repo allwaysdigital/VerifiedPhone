@@ -4,6 +4,7 @@ import { resolveShop } from '../middleware/resolveShop';
 import { asyncHandler } from '../utils/asyncHandler';
 import {
   cancelSubscription,
+  claimSubscribeEvent,
   createRazorpaySubscription,
   getRazorpaySubscriptionStatus,
   getSubscription,
@@ -18,6 +19,12 @@ const router = Router();
 router.get('/', requireAuth, asyncHandler(resolveShop), asyncHandler(getSubscription));
 router.post('/start-trial', requireAuth, asyncHandler(resolveShop), asyncHandler(startTrial));
 router.post('/cancel', requireAuth, asyncHandler(resolveShop), asyncHandler(cancelSubscription));
+router.post(
+  '/subscribe-event/claim',
+  requireAuth,
+  asyncHandler(resolveShop),
+  asyncHandler(claimSubscribeEvent),
+);
 router.get('/invoices', requireAuth, asyncHandler(resolveShop), asyncHandler(listInvoices));
 
 router.post(

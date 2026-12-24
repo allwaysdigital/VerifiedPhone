@@ -12,9 +12,12 @@ type RawShopResponse = {
   phoneNumber?: string;
   profileCompleted?: boolean;
   subscription: Subscription;
+  isNewRegistration?: boolean;
 };
 
 export type ShopWithSubscription = { shop: Shop; subscription: Subscription };
+// isNewRegistration: this save created the shop account (decided by the server).
+export type SavedShop = ShopWithSubscription & { isNewRegistration: boolean };
 
 function toClient(raw: RawShopResponse): ShopWithSubscription {
   return {
@@ -45,7 +48,7 @@ export type ShopDetailsInput = {
   logoUri?: string | null;
 };
 
-export async function registerShop(input: ShopDetailsInput): Promise<ShopWithSubscription> {
+export async function registerShop(input: ShopDetailsInput): Promise<SavedShop> {
   const raw = await requestForm<RawShopResponse>('/api/shops/register', {
     shopName: input.shopName,
     gstNumber: input.gstNumber,
@@ -53,10 +56,10 @@ export async function registerShop(input: ShopDetailsInput): Promise<ShopWithSub
     contactNumber: input.contactNumber,
     shopLogo: imageFieldToFormFile(input.logoUri ?? null),
   });
-  return toClient(raw);
+  return { ...toClient(raw), isNewRegistration: raw.isNewRegistration ?? false };
 }
 
-export async function updateShop(input: ShopDetailsInput): Promise<ShopWithSubscription> {
+export async function updateShop(input: ShopDetailsInput): Promise<SavedShop> {
   const raw = await requestForm<RawShopResponse>(
     '/api/shops/me',
     {
@@ -68,7 +71,7 @@ export async function updateShop(input: ShopDetailsInput): Promise<ShopWithSubsc
     },
     { method: 'PATCH' },
   );
-  return toClient(raw);
+  return { ...toClient(raw), isNewRegistration: raw.isNewRegistration ?? false };
 }
 
 // Permanently deletes this shop account (profile, login, own brands) and

@@ -63,3 +63,14 @@ export async function checkRazorpaySubscription(
 ): Promise<{ status: string; paid: boolean }> {
   return request(`/api/subscription/razorpay/status/${encodeURIComponent(subscriptionId)}`);
 }
+
+export type SubscribeEvent = { orderId: string; planId: PlanId; amount: number };
+
+// The shop's first subscription payment, returned by the server only once.
+export async function claimSubscribeEvent(): Promise<SubscribeEvent | null> {
+  const data = await request<{ event: SubscribeEvent | null }>(
+    '/api/subscription/subscribe-event/claim',
+    { method: 'POST' },
+  );
+  return data.event;
+}

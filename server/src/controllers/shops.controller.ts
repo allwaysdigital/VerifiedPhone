@@ -28,6 +28,15 @@ function serializeShop(shop: InstanceType<typeof Shop>) {
   };
 }
 
+// Saves shop details and reports whether this completed the profile for the
+// first time, i.e. a new shop account rather than a login or an edit. Reading
+// the document as it was before the write keeps that check atomic.
+async function saveProfile(shopId: unknown, update: Record<string, unknown>) {
+  const before = await Shop.findByIdAndUpdate(shopId, update, { new: false });
+  const shop = await Shop.findById(shopId);
+  return { ...serializeShop(shop!), isNewRegistration: before?.profileCompleted !== true };
+}
+
 export async function getMe(req: Request, res: Response) {
   res.json(serializeShop(await refreshShopSubscription(req.shop!)));
 }
@@ -47,13 +56,8 @@ export async function register(req: Request, res: Response) {
     update.logoUrl = logoUrl;
   }
 
-  const shop = await Shop.findOneAndUpdate({ firebaseUid: req.uid }, update, {
-    upsert: true,
-    new: true,
-    setDefaultsOnInsert: true,
-  });
-
-  res.status(201).json(serializeShop(shop));
+  // resolveShop has already created the shop document for this login.
+  res.status(201).json(await saveProfile(req.shop!._id, update));
 }
 
 export async function updateMe(req: Request, res: Response) {
@@ -67,8 +71,7 @@ export async function updateMe(req: Request, res: Response) {
   if (contactNumber !== undefined) update.contactNumber = contactNumber;
   if (logoUrl) update.logoUrl = logoUrl;
 
-  const shop = await Shop.findByIdAndUpdate(req.shop!._id, update, { new: true });
-  res.json(serializeShop(shop!));
+  res.json(await saveProfile(req.shop!._id, update));
 }
 
 // Razorpay states in which the AutoPay mandate can still charge the dealer.

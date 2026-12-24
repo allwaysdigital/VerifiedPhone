@@ -112,6 +112,20 @@ things to know if tests start failing mysteriously:
   the expected navigation call. See `__tests__/screens/AddSaleScreen.test.tsx` for a test that
   explicitly guards against the disabled-button bug above regressing.
 
+## Meta (Facebook) SDK — ad measurement, Android only
+
+`src/analytics/metaEvents.ts` is the only file that may touch `react-native-fbsdk-next`. It sends
+Complete Registration, `FirstPhoneAdded`, `FirstSaleCompleted` and Subscribe, called from
+`ShopDataContext` after the server has confirmed the action.
+
+- **Never send seller, buyer, phone or shop data to Meta**, and never call `setUserData` /
+  `setUserID`. The App Secret must never be in the app.
+- The server decides what is "first" (`isNewRegistration`, `isFirstPurchase`, `isFirstSale` on the
+  save responses; `POST /api/subscription/subscribe-event/claim` for payments, handed out once,
+  never for renewals or the test plan). Deploy the server before releasing the app.
+- No Start Trial event: the trial starts automatically at sign-up.
+- iOS is excluded in `react-native.config.js`.
+
 ## Authentication (Firebase Phone Auth)
 
 Login/OTP is real Firebase Authentication now, not a local stub. `src/auth/firebaseAuth.ts` is

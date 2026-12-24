@@ -75,6 +75,25 @@ function promoteIfPending(shop: InstanceType<typeof Shop>, sub: RazorpaySubscrip
   }
 }
 
+// Whether this charge is the shop's first real subscription payment. Renewals
+// (paid_count above 1) and the ₹1 test plan never count.
+async function isFirstSubscriptionPayment(
+  shopId: unknown,
+  sub: RazorpaySubscriptionEntity,
+  paymentId: string,
+): Promise<boolean> {
+  if (planIdFromRazorpayPlan(sub.plan_id) === 'weekly_test' || (sub.paid_count ?? 1) > 1) {
+    return false;
+  }
+  const earlier = await Payment.exists({
+    shopId,
+    status: 'paid',
+    planId: { $ne: 'weekly_test' },
+    razorpayPaymentId: { $ne: paymentId },
+  });
+  return !earlier;
+}
+
 export async function handleRazorpayWebhook(body: WebhookPayload): Promise<void> {
   const { event, payload } = body;
 
@@ -108,6 +127,7 @@ export async function handleRazorpayWebhook(body: WebhookPayload): Promise<void>
       shop.subscription.amount = payment.amount / 100;
       await shop.save();
 
+      const firstForShop = await isFirstSubscriptionPayment(shop._id, sub, payment.id);
       await Payment.updateOne(
         { razorpayPaymentId: payment.id },
         {
@@ -120,6 +140,7 @@ export async function handleRazorpayWebhook(body: WebhookPayload): Promise<void>
             status: 'paid',
             method: paymentMethodLabel(payment.method),
             paidAt: new Date(),
+            firstForShop,
           },
         },
         { upsert: true },

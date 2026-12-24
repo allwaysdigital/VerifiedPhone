@@ -316,6 +316,32 @@ export async function razorpayWebhook(req: Request, res: Response) {
   }
 }
 
+// A first payment the app only learns about later than this is not reported:
+// the event would carry today's date and credit the wrong ad.
+const SUBSCRIBE_EVENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Hands the app the details of the shop's first subscription payment, exactly
+// once, so it can send the Subscribe ad event. The claim is atomic: later
+// calls (relaunch, reinstall, second phone) get null.
+export async function claimSubscribeEvent(req: Request, res: Response) {
+  const payment = await Payment.findOneAndUpdate(
+    {
+      shopId: req.shop!._id,
+      status: 'paid',
+      firstForShop: true,
+      subscribeEventClaimedAt: null,
+      paidAt: { $gte: new Date(Date.now() - SUBSCRIBE_EVENT_MAX_AGE_MS) },
+    },
+    { subscribeEventClaimedAt: new Date() },
+    { new: true },
+  );
+  res.json({
+    event: payment
+      ? { orderId: payment._id.toString(), planId: payment.planId, amount: payment.amount }
+      : null,
+  });
+}
+
 export async function listInvoices(req: Request, res: Response) {
   const payments = await Payment.find({ shopId: req.shop!._id }).sort({ paidAt: -1 }).limit(50);
   res.json({

@@ -29,6 +29,12 @@ import {
   cancelSubscription as apiCancelSubscription,
   startTrial as apiStartTrial,
 } from '../api/subscription';
+import {
+  logFirstPhoneAdded,
+  logFirstSaleCompleted,
+  logRegistrationCompleted,
+  reportFirstSubscription,
+} from '../analytics/metaEvents';
 import type { Brand, Device, PlanId, Shop, Subscription } from '../types/domain';
 
 export type ShopDataState = {
@@ -73,6 +79,11 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
       setSubscription(shopResult.subscription);
       setDevices(devicesResult);
       setBrands(sortBrands(brandsResult));
+      // Every confirmed payment ends in a refetch, and so does the next launch
+      // if the app was closed while paying.
+      if (shopResult.subscription.status === 'active') {
+        reportFirstSubscription();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load shop data.');
     } finally {
@@ -95,7 +106,10 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
   }, [fetchAll]);
 
   const createDevice = useCallback(async (input: DeviceCreateInput, onProgress?: UploadProgress) => {
-    const device = await apiCreateDevice(input, onProgress);
+    const { device, isFirstPurchase } = await apiCreateDevice(input, onProgress);
+    if (isFirstPurchase) {
+      logFirstPhoneAdded();
+    }
     setDevices(prev => [device, ...prev]);
     return device;
   }, []);
@@ -110,7 +124,10 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const markDeviceSold = useCallback(async (id: string, input: MarkDeviceSoldInput) => {
-    const updated = await apiMarkDeviceSold(id, input);
+    const { device: updated, isFirstSale } = await apiMarkDeviceSold(id, input);
+    if (isFirstSale) {
+      logFirstSaleCompleted();
+    }
     setDevices(prev => prev.map(d => (d.id === id ? updated : d)));
     return updated;
   }, []);
@@ -128,6 +145,9 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
 
   const registerShop = useCallback(async (input: ShopDetailsInput) => {
     const result = await apiRegisterShop(input);
+    if (result.isNewRegistration) {
+      logRegistrationCompleted();
+    }
     setShop(result.shop);
     setSubscription(result.subscription);
     return result.shop;
@@ -135,6 +155,9 @@ export function ShopDataProvider({ children }: { children: React.ReactNode }) {
 
   const updateShop = useCallback(async (input: ShopDetailsInput) => {
     const result = await apiUpdateShop(input);
+    if (result.isNewRegistration) {
+      logRegistrationCompleted();
+    }
     setShop(result.shop);
     setSubscription(result.subscription);
     return result.shop;

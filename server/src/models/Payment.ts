@@ -16,6 +16,10 @@ const paymentSchema = new Schema(
     method: { type: String, default: null }, // e.g. "upi", "card"
     failureReason: { type: String, default: null },
     paidAt: { type: Date, required: true },
+    // Set on the shop's first ever paid monthly/yearly charge, so the app can
+    // report one Subscribe ad event per shop (see claimSubscribeEvent).
+    firstForShop: { type: Boolean, default: false },
+    subscribeEventClaimedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

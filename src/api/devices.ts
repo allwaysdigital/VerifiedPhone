@@ -46,6 +46,8 @@ type RawDevice = {
   warrantyPeriod: string | null;
   soldAt: string | null;
   invoiceNumber: string | null;
+  isFirstPurchase?: boolean;
+  isFirstSale?: boolean;
 };
 
 function formatDate(iso: string): string {
@@ -179,9 +181,9 @@ function purchaseFormFields(input: DeviceCreateInput): Record<string, unknown> {
 export async function createDevice(
   input: DeviceCreateInput,
   onProgress?: UploadProgress,
-): Promise<Device> {
+): Promise<{ device: Device; isFirstPurchase: boolean }> {
   const raw = await requestForm<RawDevice>('/api/devices', purchaseFormFields(input), { onProgress });
-  return toClientDevice(raw);
+  return { device: toClientDevice(raw), isFirstPurchase: raw.isFirstPurchase ?? false };
 }
 
 export type DeviceUpdateInput = Omit<DeviceCreateInput, 'sellerDeclarationConfirmed'>;
@@ -225,7 +227,10 @@ export type MarkDeviceSoldInput = {
   warrantyPeriod: string;
 };
 
-export async function markDeviceSold(id: string, input: MarkDeviceSoldInput): Promise<Device> {
+export async function markDeviceSold(
+  id: string,
+  input: MarkDeviceSoldInput,
+): Promise<{ device: Device; isFirstSale: boolean }> {
   const raw = await requestForm<RawDevice>(
     `/api/devices/${id}`,
     {
@@ -240,5 +245,5 @@ export async function markDeviceSold(id: string, input: MarkDeviceSoldInput): Pr
     },
     { method: 'PATCH' },
   );
-  return toClientDevice(raw);
+  return { device: toClientDevice(raw), isFirstSale: raw.isFirstSale ?? false };
 }
